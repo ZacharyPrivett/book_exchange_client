@@ -8,6 +8,7 @@ import { Dashboard } from './pages/Dashboard';
 import { AddBook } from './pages/AddBook';
 import { BrowseBooks } from './pages/BrowseBooks';
 import { ListingDetailsPage } from './pages/ListingDetailsPage';
+import { Book } from './pages/Book';
 import OAuthCallback from './components/OAuthCallback';
 
 
@@ -49,6 +50,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <ListingDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/book/:catalogId"
+            element={
+              <ProtectedRoute>
+                <Book />
               </ProtectedRoute>
             }
           />

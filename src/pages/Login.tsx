@@ -46,7 +46,7 @@ export const Login = () => {
   };
 
   const handleOAuthLogin = (provider: 'Google' | 'Microsoft') => {
-    const apiUrl = import.meta.env.VITE_API_URL || 'https://localhost:7253';
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
     const returnUrl = encodeURIComponent(window.location.origin);
 
     // Redirect to backend OAuth endpoint

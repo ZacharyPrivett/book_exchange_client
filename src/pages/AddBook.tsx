@@ -4,10 +4,17 @@ import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { bookService } from '../services/bookService';
 import { BookSearchResultSource } from '../types/book';
-import type { BookSearchResult, Condition, ListingDetails } from '../types/book';
+import type { BookSearchResult, Condition, LibraryEntry, ShelfStatus } from '../types/book';
+import { SHELF_STATUS_OPTIONS } from '../utils/shelfStatus';
 import './AddBook.css';
 
 type Step = 'search' | 'confirm' | 'manual' | 'success';
+
+interface CompletedAdd {
+  entry: LibraryEntry;
+  listed: boolean;
+  listError: boolean;
+}
 
 const sourceLabel = (source: BookSearchResultSource) => {
   switch (source) {
@@ -20,6 +27,94 @@ const sourceLabel = (source: BookSearchResultSource) => {
       return 'Google Books';
   }
 };
+
+interface ShelfAndListingFieldsProps {
+  idPrefix: string;
+  shelfStatus: ShelfStatus;
+  onShelfStatusChange: (status: ShelfStatus) => void;
+  listForTrade: boolean;
+  onListForTradeChange: (value: boolean) => void;
+  conditions: Condition[];
+  conditionId: string;
+  onConditionIdChange: (id: string) => void;
+  notes: string;
+  onNotesChange: (notes: string) => void;
+}
+
+// Shelf status always applies; condition/notes only show (and are only sent) when the user
+// opts to list a copy for trade.
+const ShelfAndListingFields = ({
+  idPrefix,
+  shelfStatus,
+  onShelfStatusChange,
+  listForTrade,
+  onListForTradeChange,
+  conditions,
+  conditionId,
+  onConditionIdChange,
+  notes,
+  onNotesChange,
+}: ShelfAndListingFieldsProps) => (
+  <>
+    <div className="form-group">
+      <label htmlFor={`${idPrefix}ShelfStatus`}>Shelf status</label>
+      <select
+        id={`${idPrefix}ShelfStatus`}
+        value={shelfStatus}
+        onChange={(e) => onShelfStatusChange(e.target.value as ShelfStatus)}
+      >
+        {SHELF_STATUS_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div className="form-group">
+      <label htmlFor={`${idPrefix}ListForTrade`}>
+        <input
+          id={`${idPrefix}ListForTrade`}
+          type="checkbox"
+          checked={listForTrade}
+          onChange={(e) => onListForTradeChange(e.target.checked)}
+        />{' '}
+        Also list a copy of this book for trade
+      </label>
+    </div>
+
+    {listForTrade && (
+      <>
+        <div className="form-group">
+          <label htmlFor={`${idPrefix}Condition`}>Condition</label>
+          <select
+            id={`${idPrefix}Condition`}
+            value={conditionId}
+            onChange={(e) => onConditionIdChange(e.target.value)}
+            required
+          >
+            {conditions.map((condition) => (
+              <option key={condition.id} value={condition.id}>
+                {condition.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="form-group">
+          <label htmlFor={`${idPrefix}Notes`}>Listing notes (optional)</label>
+          <textarea
+            id={`${idPrefix}Notes`}
+            value={notes}
+            onChange={(e) => onNotesChange(e.target.value)}
+            placeholder="Any extra details about this copy..."
+            rows={3}
+          />
+        </div>
+      </>
+    )}
+  </>
+);
 
 export const AddBook = () => {
   const navigate = useNavigate();
@@ -37,9 +132,11 @@ export const AddBook = () => {
   const [selectedResult, setSelectedResult] = useState<BookSearchResult | null>(null);
   const [conditionId, setConditionId] = useState('');
   const [notes, setNotes] = useState('');
+  const [shelfStatus, setShelfStatus] = useState<ShelfStatus>('Read');
+  const [listForTrade, setListForTrade] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [completedListing, setCompletedListing] = useState<ListingDetails | null>(null);
+  const [completed, setCompleted] = useState<CompletedAdd | null>(null);
 
   // Manual entry form state
   const [manualTitle, setManualTitle] = useState('');
@@ -102,23 +199,42 @@ export const AddBook = () => {
     setStep('search');
   };
 
+  // Adding to the library never creates a listing; listing for trade is an explicit, optional
+  // second step so a failure there doesn't lose the library entry that was already saved.
+  const finishAdd = async (entry: LibraryEntry) => {
+    let listed = false;
+    let listError = false;
+    if (listForTrade) {
+      try {
+        await bookService.createListing({
+          catalogId: entry.bookCatalogId,
+          conditionId: Number(conditionId),
+          notes: notes.trim() || undefined,
+        });
+        listed = true;
+      } catch {
+        listError = true;
+      }
+    }
+    setCompleted({ entry, listed, listError });
+    setStep('success');
+  };
+
   const handleConfirmSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedResult || !conditionId) return;
+    if (!selectedResult || (listForTrade && !conditionId)) return;
 
     setSubmitting(true);
     setSubmitError('');
     try {
-      const listing = await bookService.createListing({
+      const entry = await bookService.addToLibrary({
         catalogId: selectedResult.catalogId ?? undefined,
         // Backend rejects requests that include both; only send googleBooksId
         // when there's no catalogId.
         googleBooksId: selectedResult.catalogId ? undefined : selectedResult.googleBooksId ?? undefined,
-        conditionId: Number(conditionId),
-        notes: notes.trim() || undefined,
+        status: shelfStatus,
       });
-      setCompletedListing(listing);
-      setStep('success');
+      await finishAdd(entry);
     } catch {
       setSubmitError('Could not add this book to your library. Please try again.');
     } finally {
@@ -133,7 +249,7 @@ export const AddBook = () => {
       setManualFormError('Title and at least one author are required.');
       return;
     }
-    if (!conditionId) {
+    if (listForTrade && !conditionId) {
       setManualFormError('Please select a condition.');
       return;
     }
@@ -141,7 +257,7 @@ export const AddBook = () => {
     setSubmitting(true);
     setManualFormError('');
     try {
-      const listing = await bookService.createManualBook({
+      const entry = await bookService.addManualBookToLibrary({
         title: manualTitle.trim(),
         authors: manualAuthors.split(',').map((a) => a.trim()).filter(Boolean),
         genres: manualGenres
@@ -154,11 +270,9 @@ export const AddBook = () => {
         description: manualDescription.trim() || undefined,
         isbn10: manualIsbn10.trim() || undefined,
         isbn13: manualIsbn13.trim() || undefined,
-        conditionId: Number(conditionId),
-        notes: notes.trim() || undefined,
+        status: shelfStatus,
       });
-      setCompletedListing(listing);
-      setStep('success');
+      await finishAdd(entry);
     } catch {
       setManualFormError('Could not add this book to your library. Please try again.');
     } finally {
@@ -173,7 +287,9 @@ export const AddBook = () => {
     setHasSearched(false);
     setSelectedResult(null);
     setNotes('');
-    setCompletedListing(null);
+    setShelfStatus('Read');
+    setListForTrade(false);
+    setCompleted(null);
     setManualTitle('');
     setManualAuthors('');
     setManualGenres('');
@@ -192,7 +308,7 @@ export const AddBook = () => {
       <div className="add-book-container">
         <section className="add-book-header">
           <h1>Add a Book to Your Library 📚</h1>
-          <p>Search for a book to list it for exchange, or add it manually if we can't find it.</p>
+          <p>Search for a book to add it to your library, or add it manually if we can't find it.</p>
         </section>
 
         {step === 'search' && (
@@ -274,38 +390,24 @@ export const AddBook = () => {
             </div>
 
             <form className="confirm-form" onSubmit={handleConfirmSubmit}>
-              {conditionsError && <p className="form-error">{conditionsError}</p>}
+              {conditionsError && listForTrade && <p className="form-error">{conditionsError}</p>}
 
-              <div className="form-group">
-                <label htmlFor="condition">Condition</label>
-                <select
-                  id="condition"
-                  value={conditionId}
-                  onChange={(e) => setConditionId(e.target.value)}
-                  required
-                >
-                  {conditions.map((condition) => (
-                    <option key={condition.id} value={condition.id}>
-                      {condition.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="notes">Notes (optional)</label>
-                <textarea
-                  id="notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Any extra details about this copy..."
-                  rows={3}
-                />
-              </div>
+              <ShelfAndListingFields
+                idPrefix="confirm"
+                shelfStatus={shelfStatus}
+                onShelfStatusChange={setShelfStatus}
+                listForTrade={listForTrade}
+                onListForTradeChange={setListForTrade}
+                conditions={conditions}
+                conditionId={conditionId}
+                onConditionIdChange={setConditionId}
+                notes={notes}
+                onNotesChange={setNotes}
+              />
 
               {submitError && <p className="form-error">{submitError}</p>}
 
-              <button type="submit" className="btn-primary" disabled={submitting || !conditionId}>
+              <button type="submit" className="btn-primary" disabled={submitting || (listForTrade && !conditionId)}>
                 {submitting ? 'Adding...' : 'Add to My Library'}
               </button>
             </form>
@@ -427,33 +529,20 @@ export const AddBook = () => {
                 />
               </div>
 
-              {conditionsError && <p className="form-error">{conditionsError}</p>}
+              {conditionsError && listForTrade && <p className="form-error">{conditionsError}</p>}
 
-              <div className="form-group">
-                <label htmlFor="manualCondition">Condition</label>
-                <select
-                  id="manualCondition"
-                  value={conditionId}
-                  onChange={(e) => setConditionId(e.target.value)}
-                  required
-                >
-                  {conditions.map((condition) => (
-                    <option key={condition.id} value={condition.id}>
-                      {condition.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="manualNotes">Notes (optional)</label>
-                <textarea
-                  id="manualNotes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  rows={3}
-                />
-              </div>
+              <ShelfAndListingFields
+                idPrefix="manual"
+                shelfStatus={shelfStatus}
+                onShelfStatusChange={setShelfStatus}
+                listForTrade={listForTrade}
+                onListForTradeChange={setListForTrade}
+                conditions={conditions}
+                conditionId={conditionId}
+                onConditionIdChange={setConditionId}
+                notes={notes}
+                onNotesChange={setNotes}
+              />
 
               {manualFormError && <p className="form-error">{manualFormError}</p>}
 
@@ -464,14 +553,26 @@ export const AddBook = () => {
           </section>
         )}
 
-        {step === 'success' && completedListing && (
+        {step === 'success' && completed && (
           <section className="add-book-card success-card">
             <div className="success-icon">✅</div>
-            <h2>"{completedListing.title}" was added to your library!</h2>
-            <p>It's now listed with condition: {completedListing.conditionName}</p>
+            <h2>"{completed.entry.title}" was added to your library!</h2>
+            <p>
+              {completed.listed
+                ? 'A copy is now listed for trade.'
+                : 'It is on your shelf only — it is not listed for trade.'}
+            </p>
+            {completed.listError && (
+              <p className="form-error">
+                We couldn't list it for trade. You can list it from the book's page.
+              </p>
+            )}
             <div className="success-actions">
               <button className="btn-primary" onClick={handleAddAnother}>
                 Add Another Book
+              </button>
+              <button className="btn-secondary" onClick={() => navigate(`/book/${completed.entry.bookCatalogId}`)}>
+                View Book
               </button>
               <button className="btn-secondary" onClick={() => navigate('/dashboard')}>
                 Back to Dashboard
