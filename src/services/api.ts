@@ -1,7 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 import type { AuthResponse } from '../types/auth';
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://localhost:7523';
+export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
 
 // Requests that should never trigger a token refresh attempt (they either
 // don't need auth or are the refresh flow itself, which would otherwise loop).
