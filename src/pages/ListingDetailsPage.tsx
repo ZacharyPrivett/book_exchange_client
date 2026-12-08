@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { useConditions } from '../hooks/useConditions';
 import { useListingDetails } from '../hooks/useListingDetails';
 import { bookService } from '../services/bookService';
-import { ListingStatus } from '../types/book';
-import {
-  getEditableListingStatusMeta,
-  getListingStatusMeta,
-  isListingEditable,
-  LISTING_STATUS_OPTIONS,
-  toListingStatus,
-} from '../utils/listingStatus';
+import { getListingStatusMeta, isListingEditable } from '../utils/listingStatus';
 import { sanitizeDescriptionHtml } from '../utils/sanitizeHtml';
 import './ListingDetailsPage.css';
 
@@ -23,6 +16,7 @@ const formatListedDate = (dateString: string): string => {
 
 export const ListingDetailsPage = () => {
   const { id = '' } = useParams();
+  const navigate = useNavigate();
   const { listing, loading, error, applyListingUpdate } = useListingDetails(id);
   const { conditions, error: conditionsError } = useConditions();
   const description = sanitizeDescriptionHtml(listing?.description);
@@ -30,15 +24,14 @@ export const ListingDetailsPage = () => {
 
   const [isEditing, setIsEditing] = useState(false);
   const [draftNotes, setDraftNotes] = useState('');
-  const [draftStatus, setDraftStatus] = useState<ListingStatus>(ListingStatus.Available);
   const [draftConditionId, setDraftConditionId] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [removing, setRemoving] = useState(false);
 
   const startEditing = () => {
     if (!listing) return;
     setDraftNotes(listing.notes ?? '');
-    setDraftStatus(toListingStatus(listing.status));
     const matchingCondition = conditions.find((condition) => condition.name === listing.conditionName);
     setDraftConditionId(matchingCondition ? String(matchingCondition.id) : '');
     setSaveError('');
@@ -57,7 +50,6 @@ export const ListingDetailsPage = () => {
     try {
       const updated = await bookService.updateListing(String(listing.id), {
         notes: draftNotes.trim() ? draftNotes : null,
-        status: draftStatus,
         conditionId: draftConditionId ? Number(draftConditionId) : undefined,
       });
       applyListingUpdate(updated);
@@ -66,6 +58,19 @@ export const ListingDetailsPage = () => {
       setSaveError('Could not save changes. Please try again.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!listing || !window.confirm('Take this listing down? The book stays in your library.')) return;
+    setRemoving(true);
+    setSaveError('');
+    try {
+      await bookService.removeListing(String(listing.id));
+      navigate(`/book/${listing.catalogId}`);
+    } catch {
+      setSaveError('Could not take this listing down. Please try again.');
+      setRemoving(false);
     }
   };
 
@@ -92,6 +97,9 @@ export const ListingDetailsPage = () => {
                 <p className="listing-details-authors">
                   {listing.authors.length ? listing.authors.join(', ') : 'Unknown author'}
                 </p>
+                <Link className="listing-details-booklink" to={`/book/${listing.catalogId}`}>
+                  View book page, ratings &amp; reviews →
+                </Link>
                 <dl className="listing-details-facts">
                   <div><dt>Genres</dt><dd>{listing.genres.length ? listing.genres.join(', ') : 'Not specified'}</dd></div>
                   <div><dt>Publisher</dt><dd>{listing.publisher || 'Not specified'}</dd></div>
@@ -143,19 +151,6 @@ export const ListingDetailsPage = () => {
                           />
                         </label>
                         <label className="listing-edit-field">
-                          <span>Status</span>
-                          <select
-                            value={draftStatus}
-                            onChange={(e) => setDraftStatus(Number(e.target.value) as ListingStatus)}
-                          >
-                            {LISTING_STATUS_OPTIONS.map((status) => (
-                              <option key={status} value={status}>
-                                {getEditableListingStatusMeta(status).label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label className="listing-edit-field">
                           <span>Condition</span>
                           <select
                             value={draftConditionId}
@@ -187,9 +182,20 @@ export const ListingDetailsPage = () => {
                         </div>
                       </form>
                     ) : (
-                      <p className="listing-owner-hint">
-                        Update your notes or change this listing's status whenever you're ready.
-                      </p>
+                      <>
+                        <p className="listing-owner-hint">
+                          Update your notes or condition, or take this listing down whenever you're ready.
+                        </p>
+                        {saveError && <p className="listing-details-error" role="alert">{saveError}</p>}
+                        <button
+                          type="button"
+                          className="listing-cancel-btn"
+                          onClick={() => void handleRemove()}
+                          disabled={removing}
+                        >
+                          {removing ? 'Taking down...' : 'Take Down Listing'}
+                        </button>
+                      </>
                     )}
                   </div>
                 )}
