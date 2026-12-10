@@ -17,7 +17,7 @@ export const Home = () => {
 
   const handleSignUp = () => {
     if (isAuthenticated) {
-      navigate('/dashboard');
+      navigate('/books');
     } else {
       navigate('/signup');
     }
@@ -28,16 +28,18 @@ export const Home = () => {
       <Navbar />
       
       <section className="relative flex items-center justify-between gap-12 min-h-[560px] px-8 py-16 text-white bg-qc-hero bg-cover bg-[position:center_70%] bg-no-repeat max-md:flex-col max-md:px-6 max-md:py-12 max-md:text-center">
-        <div className="flex-1 max-w-[600px]">
-          <h1 className="m-0 mb-4 text-[3rem] font-bold leading-[1.2] max-md:text-[2rem]">
-            Welcome to Queen City Book Trader
-          </h1>
-          <p className="mb-8 text-[1.25rem] opacity-95 max-md:text-[1rem]">
-            Exchange books with fellow readers in the Queen City community
-          </p>
-          <button className="cursor-pointer rounded-[50px] border-0 bg-qc-gold px-10 py-4 text-[1.1rem] font-semibold text-qc-navy shadow-[0_4px_15px_rgba(0,0,0,0.3)] [transition:all_0.3s] hover:-translate-y-[3px] hover:shadow-[0_6px_20px_rgba(0,0,0,0.4)]" onClick={handleGetStarted}>
-            {isAuthenticated ? 'Go to Dashboard' : 'Get Started'}
-          </button>
+        <div className="mx-auto w-full max-w-[1200px]">
+          <div className="max-w-[600px] max-md:mx-auto">
+            <h1 className="m-0 mb-4 text-[3rem] font-bold leading-[1.2] max-md:text-[2rem]">
+              Welcome to Queen City Book Trader
+            </h1>
+            <p className="mb-8 text-[1.25rem] opacity-95 max-md:text-[1rem]">
+              Exchange books with fellow readers in the Queen City community
+            </p>
+            <button className="cursor-pointer rounded-[50px] border-0 bg-qc-gold px-10 py-4 text-[1.1rem] font-semibold text-qc-navy shadow-[0_4px_15px_rgba(0,0,0,0.3)] [transition:all_0.3s] hover:-translate-y-[3px] hover:shadow-[0_6px_20px_rgba(0,0,0,0.4)]" onClick={handleGetStarted}>
+              {isAuthenticated ? 'Go to Dashboard' : 'Get Started'}
+            </button>
+          </div>
         </div>
         {/* <div className="hero-image">
           <div className="book-stack">

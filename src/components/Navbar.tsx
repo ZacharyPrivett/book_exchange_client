@@ -1,3 +1,4 @@
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -9,8 +10,37 @@ const btnBase =
 const Navbar = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
 
   const handleLogout = () => {
+    setMenuOpen(false);
     logout();
     navigate('/');
   };
@@ -20,12 +50,11 @@ const Navbar = () => {
       <div className="mx-auto flex max-w-[1200px] items-center justify-between px-8 py-4 max-md:flex-col max-md:gap-4">
         <div>
           <Link to="/" className="text-[inherit] no-underline">
-            <h2 className="m-0 text-[1.5rem] font-semibold text-white">📚 QC Book Trader</h2>
+            <h2 className="m-0 text-[1.5rem] font-semibold text-white">QC Book Trader</h2>
           </Link>
         </div>
 
         <ul className="m-0 flex list-none gap-8 p-0 max-md:gap-4">
-          <li><Link to="/" className={navLink}>Home</Link></li>
           {isAuthenticated && (
             <>
               <li><Link to="/dashboard" className={navLink}>Dashboard</Link></li>
@@ -37,14 +66,45 @@ const Navbar = () => {
 
         <div className="flex items-center">
           {isAuthenticated ? (
-            <div className="flex items-center gap-4 text-white">
-              <span>Welcome, {user?.displayName}!</span>
+            <div
+              ref={menuRef}
+              className="relative text-white"
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+              }}
+            >
               <button
-                onClick={handleLogout}
+                ref={menuButtonRef}
+                type="button"
+                aria-expanded={menuOpen}
+                aria-controls={menuOpen ? menuId : undefined}
+                onClick={() => setMenuOpen((open) => !open)}
                 className={`${btnBase} border-none bg-[rgba(255,255,255,0.2)] text-white hover:bg-[rgba(255,255,255,0.3)]`}
               >
-                Logout
+                {user?.displayName} <span aria-hidden="true" className="ml-2">&#9662;</span>
               </button>
+              {menuOpen && (
+                <div
+                  id={menuId}
+                  className="absolute right-0 top-full z-10 mt-2 w-[min(16rem,calc(100vw-2rem))] rounded-[12px] bg-white p-2 text-qc-navy shadow-[0_8px_24px_rgba(0,0,0,0.2)]"
+                >
+                  <p className="px-3 py-2 text-sm font-semibold text-[#666]">Coming soon</p>
+                  <ul className="m-0 list-none p-0 text-sm text-[#666]">
+                    <li className="px-3 py-2">Profile</li>
+                    <li className="px-3 py-2">Appearance: Light / Dark / System</li>
+                    <li className="px-3 py-2">Settings</li>
+                    <li className="px-3 py-2">Help &amp; safety</li>
+                  </ul>
+                  <div className="my-2 border-0 border-t border-solid border-[#e5e4e7]" />
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full cursor-pointer rounded-[8px] border-0 bg-transparent px-3 py-2 text-left text-sm font-semibold text-qc-navy hover:bg-[#f4f3ec] focus-visible:outline-2 focus-visible:outline-qc-purple"
+                  >
+                    Log out
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex items-center gap-3">
