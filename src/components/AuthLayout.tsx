@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { SkylinePhotoCredit } from './SkylinePhotoCredit';
-import './AuthLayout.css';
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -9,16 +8,19 @@ interface AuthLayoutProps {
 
 export const AuthLayout = ({ children }: AuthLayoutProps) => {
   return (
-    <div className="auth-page">
-      <div className="auth-brand-panel">
-        <Link to="/" className="auth-brand-logo">
+    <div className="flex min-h-screen">
+      {/* Desktop-only brand panel; hidden at 960px and below. */}
+      <div className="relative flex max-w-[560px] flex-[0_0_42%] flex-col justify-between overflow-hidden bg-qc-hero bg-cover bg-center bg-no-repeat p-12 text-white max-[960px]:hidden">
+        <Link to="/" className="inline-flex items-center gap-2 text-[1.25rem] font-bold text-white no-underline">
           {/* <span className="auth-brand-emoji">📚</span> */}
           <span>Queen City Book Trader</span>
         </Link>
 
-        <div className="auth-brand-copy">
-          <h1>Give your books a second story.</h1>
-          <p>Join a community of local readers swapping books across the Queen City.</p>
+        <div>
+          <h1 className="m-0 mb-4 text-[2.25rem] leading-[1.25] font-bold text-white">Give your books a second story.</h1>
+          <p className="m-0 max-w-[380px] text-[1.05rem] opacity-90">
+            Join a community of local readers swapping books across the Queen City.
+          </p>
         </div>
 
         {/* <div className="auth-brand-float" aria-hidden="true">
@@ -30,11 +32,14 @@ export const AuthLayout = ({ children }: AuthLayoutProps) => {
         <SkylinePhotoCredit />
       </div>
 
-      <div className="auth-form-panel">
-        <Link to="/" className="auth-mobile-logo">
+      <div className="flex flex-1 flex-col items-center justify-center bg-[#fafafa] px-6 py-10 max-[960px]:bg-white">
+        <Link
+          to="/"
+          className="mb-6 hidden items-center gap-2 text-[1.15rem] font-bold text-[#333] no-underline max-[960px]:inline-flex"
+        >
           📚 QC Book Trader
         </Link>
-        <div className="auth-form-wrapper">{children}</div>
+        <div className="w-full max-w-[440px]">{children}</div>
       </div>
     </div>
   );

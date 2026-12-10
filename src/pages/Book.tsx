@@ -11,11 +11,20 @@ import type { ShelfStatus } from '../types/book';
 import { formatRating } from '../utils/rating';
 import { sanitizeDescriptionHtml } from '../utils/sanitizeHtml';
 import { SHELF_STATUS_OPTIONS } from '../utils/shelfStatus';
-import './Book.css';
+import { bookError, bookFieldControl } from '../styles/bookClasses';
 
 type Tab = 'listings' | 'reviews';
 
 const NOT_IN_LIBRARY = '';
+
+const ratingMuted = 'text-[0.95rem] text-[#666]';
+const factTerm = 'text-[0.9rem] text-[#666]';
+const factValue = 'mx-0 mt-1 mb-0 text-[#333] [overflow-wrap:anywhere]';
+const bodyText = 'whitespace-pre-wrap text-[#555] [overflow-wrap:anywhere]';
+const tabBase =
+  'cursor-pointer border-0 border-b-[3px] border-solid bg-transparent px-[1.2rem] py-[0.6rem] -mb-[2px] font-semibold [font-family:inherit] [font-size:inherit] [line-height:inherit]';
+const tabIdle = `${tabBase} border-b-transparent text-[#666] hover:text-qc-accent`;
+const tabActive = `${tabBase} border-b-qc-accent text-qc-accent`;
 
 export const Book = () => {
   const { catalogId = '' } = useParams();
@@ -49,45 +58,46 @@ export const Book = () => {
   };
 
   return (
-    <div className="book-page">
+    <div className="relative min-h-screen bg-qc-hero bg-cover bg-center bg-fixed max-md:bg-scroll">
       <Navbar />
-      <main className="book-container">
-        <Link className="book-back" to="/books">← Back to browse</Link>
-        <section className="book-panel">
+      <main className="mx-auto max-w-[1200px] p-8 max-md:p-4">
+        <Link className="mb-4 inline-block font-semibold text-white" to="/books">← Back to browse</Link>
+        <section className="relative overflow-hidden rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-6 before:absolute before:inset-x-0 before:top-0 before:h-[6px] before:bg-qc-dusk before:content-['']">
           {loading && <p role="status">Loading book...</p>}
-          {error && <p className="book-error" role="alert">{error}</p>}
+          {error && <p className={bookError} role="alert">{error}</p>}
           {book && (
             <>
-              <div className="book-layout">
-                <div className="book-cover">
+              <div className="grid grid-cols-[minmax(160px,250px)_minmax(0,1fr)] gap-8 max-md:grid-cols-1">
+                <div className="flex min-h-[300px] items-center justify-center self-start overflow-hidden rounded-[10px] bg-[#f0f2ff] text-[4rem] max-md:min-h-[250px] max-md:w-[min(100%,250px)]">
                   {book.coverImageUrl ? (
-                    <img src={book.coverImageUrl} alt={`Cover of ${book.title}`} />
+                    <img className="block h-auto w-full" src={book.coverImageUrl} alt={`Cover of ${book.title}`} />
                   ) : (
                     <span aria-label="No cover available">📖</span>
                   )}
                 </div>
-                <div className="book-content">
-                  <h1>{book.title}</h1>
-                  <p className="book-authors">
+                <div>
+                  <h1 className="m-0 mb-[0.4rem] text-[#333]">{book.title}</h1>
+                  <p className="mt-0 mb-3 text-[#666]">
                     {book.authors.length ? book.authors.join(', ') : 'Unknown author'}
                   </p>
 
-                  <p className="book-rating" aria-label="User rating">
+                  <p className="mt-0 mb-4 text-[1.1rem]" aria-label="User rating">
                     {book.averageRating === null ? (
-                      <span className="book-rating-none">No ratings yet</span>
+                      <span className={ratingMuted}>No ratings yet</span>
                     ) : (
                       <>
-                        <span className="book-rating-value">★ {formatRating(book.averageRating)}</span>
-                        <span className="book-rating-count">
+                        <span className="font-bold text-[#b7791f]">★ {formatRating(book.averageRating)}</span>
+                        <span className={ratingMuted}>
                           {' '}({book.reviewCount} {book.reviewCount === 1 ? 'review' : 'reviews'})
                         </span>
                       </>
                     )}
                   </p>
 
-                  <label className="book-shelf">
+                  <label className="mb-4 inline-flex items-center gap-[0.6rem] text-[0.9rem] font-semibold text-[#444]">
                     <span>My library</span>
                     <select
+                      className={bookFieldControl}
                       value={book.myShelfStatus ?? NOT_IN_LIBRARY}
                       onChange={(e) => void handleShelfChange(e.target.value)}
                       disabled={shelfSaving}
@@ -100,32 +110,32 @@ export const Book = () => {
                       ))}
                     </select>
                   </label>
-                  {shelfError && <p className="book-error" role="alert">{shelfError}</p>}
+                  {shelfError && <p className={bookError} role="alert">{shelfError}</p>}
 
-                  <dl className="book-facts">
-                    <div><dt>Genres</dt><dd>{book.genres.length ? book.genres.join(', ') : 'Not specified'}</dd></div>
-                    <div><dt>Publisher</dt><dd>{book.publisher || 'Not specified'}</dd></div>
-                    <div><dt>Published year</dt><dd>{book.publishedYear ?? 'Not specified'}</dd></div>
-                    <div><dt>Pages</dt><dd>{book.pageCount ?? 'Not specified'}</dd></div>
+                  <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
+                    <div><dt className={factTerm}>Genres</dt><dd className={factValue}>{book.genres.length ? book.genres.join(', ') : 'Not specified'}</dd></div>
+                    <div><dt className={factTerm}>Publisher</dt><dd className={factValue}>{book.publisher || 'Not specified'}</dd></div>
+                    <div><dt className={factTerm}>Published year</dt><dd className={factValue}>{book.publishedYear ?? 'Not specified'}</dd></div>
+                    <div><dt className={factTerm}>Pages</dt><dd className={factValue}>{book.pageCount ?? 'Not specified'}</dd></div>
                   </dl>
 
-                  <h2>Description</h2>
+                  <h2 className="mt-6 mb-2 text-[1.2rem] text-[#333]">Description</h2>
                   {description ? (
-                    <div className="book-text" dangerouslySetInnerHTML={{ __html: description }} />
+                    <div className={bodyText} dangerouslySetInnerHTML={{ __html: description }} />
                   ) : (
-                    <p className="book-text">No description provided.</p>
+                    <p className={bodyText}>No description provided.</p>
                   )}
                 </div>
               </div>
 
-              <div className="book-tabs" role="tablist" aria-label="Book details">
+              <div className="mt-8 mb-5 flex gap-1 border-0 border-b-2 border-solid border-[#e0e0e0]" role="tablist" aria-label="Book details">
                 <button
                   type="button"
                   role="tab"
                   id="tab-listings"
                   aria-selected={tab === 'listings'}
                   aria-controls="panel-listings"
-                  className={`book-tab ${tab === 'listings' ? 'book-tab-active' : ''}`}
+                  className={tab === 'listings' ? tabActive : tabIdle}
                   onClick={() => setTab('listings')}
                 >
                   Listings ({book.listings.length})
@@ -136,7 +146,7 @@ export const Book = () => {
                   id="tab-reviews"
                   aria-selected={tab === 'reviews'}
                   aria-controls="panel-reviews"
-                  className={`book-tab ${tab === 'reviews' ? 'book-tab-active' : ''}`}
+                  className={tab === 'reviews' ? tabActive : tabIdle}
                   onClick={() => setTab('reviews')}
                 >
                   Reviews ({book.reviewCount})

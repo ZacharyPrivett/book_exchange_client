@@ -6,13 +6,25 @@ import { useConditions } from '../hooks/useConditions';
 import { useListingDetails } from '../hooks/useListingDetails';
 import { bookService } from '../services/bookService';
 import { getListingStatusMeta, isListingEditable } from '../utils/listingStatus';
+import { bookError, bookField } from '../styles/bookClasses';
 import { sanitizeDescriptionHtml } from '../utils/sanitizeHtml';
-import './ListingDetailsPage.css';
 
 const formatListedDate = (dateString: string): string => {
   const date = new Date(dateString);
   return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleDateString();
 };
+
+const sectionHeading = 'mx-0 mt-6 mb-2 text-[1.2rem] text-[#333]';
+const bodyText = 'text-[#555] whitespace-pre-wrap [overflow-wrap:anywhere]';
+const ownerHint = 'mt-2 text-[#666]';
+const actionButton =
+  'inline-block cursor-pointer whitespace-nowrap rounded-[8px] border-0 bg-transparent bg-qc-dusk px-[1.1rem] py-[0.55rem] font-semibold text-white [transition:translate_0.2s,box-shadow_0.2s] enabled:hover:-translate-y-[2px] enabled:hover:shadow-[0_4px_12px_var(--qc-accent-shadow)] disabled:cursor-not-allowed disabled:opacity-60';
+const cancelButton =
+  'inline-block cursor-pointer whitespace-nowrap rounded-[8px] border-2 border-solid border-[#e0e0e0] bg-white px-[1.1rem] py-2 font-semibold text-[#555] enabled:hover:border-[#c0c0c0] disabled:cursor-not-allowed disabled:opacity-60';
+const factTerm = 'text-[0.9rem] text-[#666]';
+const factValue = 'mx-0 mt-1 mb-0 text-[#333] [overflow-wrap:anywhere]';
+const editControl =
+  'box-border rounded-[8px] border-2 border-solid border-[#e0e0e0] p-[0.65rem] font-normal [font-family:inherit] [font-size:inherit] [line-height:inherit] transition-[border-color_0.3s] focus:border-qc-accent focus:outline-none';
 
 export const ListingDetailsPage = () => {
   const { id = '' } = useParams();
@@ -75,84 +87,90 @@ export const ListingDetailsPage = () => {
   };
 
   return (
-    <div className="listing-details-page">
+    <div className="relative min-h-screen bg-qc-hero bg-cover bg-center bg-fixed max-md:bg-scroll">
       <Navbar />
-      <main className="listing-details-container">
-        <Link className="listing-details-back" to="/books">← Back to browse</Link>
-        <section className="listing-details-panel">
+      <main className="mx-auto max-w-[1200px] p-8 max-md:p-4">
+        <Link className="mb-4 inline-block font-semibold text-white" to="/books">← Back to browse</Link>
+        <section className="relative overflow-hidden rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] before:absolute before:inset-x-0 before:top-0 before:h-[6px] before:bg-qc-dusk before:content-[''] max-md:p-6">
           {loading && <p role="status">Loading listing...</p>}
-          {error && <p className="listing-details-error" role="alert">{error}</p>}
+          {error && <p className={bookError} role="alert">{error}</p>}
           {listing && statusMeta && (
-            <div className="listing-details-layout">
-              <div className="listing-details-cover">
+            <div className="grid grid-cols-[minmax(160px,250px)_minmax(0,1fr)] gap-8 max-md:grid-cols-1">
+              <div className="flex min-h-[300px] items-center justify-center self-start overflow-hidden rounded-[10px] bg-[#f0f2ff] text-[4rem] [&_img]:block [&_img]:h-auto [&_img]:w-full max-md:min-h-[250px] max-md:w-[min(100%,250px)]">
                 {listing.coverImageUrl ? (
                   <img src={listing.coverImageUrl} alt={`Cover of ${listing.title}`} />
                 ) : (
                   <span aria-label="No cover available">📖</span>
                 )}
               </div>
-              <div className="listing-details-content">
-                <span className={`status-banner ${statusMeta.className}`}>{statusMeta.label}</span>
-                <h1>{listing.title}</h1>
-                <p className="listing-details-authors">
+              <div>
+                <span
+                  className={`mb-3 inline-flex items-center gap-[0.4rem] rounded-full px-4 py-[0.4rem] text-[0.8rem] font-bold tracking-[0.04em] text-white uppercase shadow-[0_2px_8px_rgba(0,0,0,0.15)] before:text-[0.6rem] before:content-['●'] ${statusMeta.className}`}
+                >
+                  {statusMeta.label}
+                </span>
+                <h1 className="m-0 mb-[0.4rem] text-[#333]">{listing.title}</h1>
+                <p className="m-0 mb-2 text-[#666]">
                   {listing.authors.length ? listing.authors.join(', ') : 'Unknown author'}
                 </p>
-                <Link className="listing-details-booklink" to={`/book/${listing.catalogId}`}>
+                <Link className="mb-6 inline-block font-semibold text-qc-accent" to={`/book/${listing.catalogId}`}>
                   View book page, ratings &amp; reviews →
                 </Link>
-                <dl className="listing-details-facts">
-                  <div><dt>Genres</dt><dd>{listing.genres.length ? listing.genres.join(', ') : 'Not specified'}</dd></div>
-                  <div><dt>Publisher</dt><dd>{listing.publisher || 'Not specified'}</dd></div>
-                  <div><dt>Published year</dt><dd>{listing.publishedYear ?? 'Not specified'}</dd></div>
-                  <div><dt>Pages</dt><dd>{listing.pageCount ?? 'Not specified'}</dd></div>
-                  <div><dt>Condition</dt><dd><span className="condition-badge">{listing.conditionName}</span></dd></div>
-                  <div><dt>Listed by</dt><dd>{listing.ownerDisplayName}</dd></div>
-                  <div><dt>Listed on</dt><dd>{formatListedDate(listing.createdAt)}</dd></div>
+                <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
+                  <div><dt className={factTerm}>Genres</dt><dd className={factValue}>{listing.genres.length ? listing.genres.join(', ') : 'Not specified'}</dd></div>
+                  <div><dt className={factTerm}>Publisher</dt><dd className={factValue}>{listing.publisher || 'Not specified'}</dd></div>
+                  <div><dt className={factTerm}>Published year</dt><dd className={factValue}>{listing.publishedYear ?? 'Not specified'}</dd></div>
+                  <div><dt className={factTerm}>Pages</dt><dd className={factValue}>{listing.pageCount ?? 'Not specified'}</dd></div>
+                  <div><dt className={factTerm}>Condition</dt><dd className={factValue}><span className="inline-block rounded-full bg-qc-accent-shadow px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold text-qc-accent">{listing.conditionName}</span></dd></div>
+                  <div><dt className={factTerm}>Listed by</dt><dd className={factValue}>{listing.ownerDisplayName}</dd></div>
+                  <div><dt className={factTerm}>Listed on</dt><dd className={factValue}>{formatListedDate(listing.createdAt)}</dd></div>
                 </dl>
-                <h2>Description</h2>
+                <h2 className={sectionHeading}>Description</h2>
                 {description ? (
-                  <div className="listing-details-text" dangerouslySetInnerHTML={{ __html: description }} />
+                  <div className={bodyText} dangerouslySetInnerHTML={{ __html: description }} />
                 ) : (
-                  <p className="listing-details-text">No description provided.</p>
+                  <p className={bodyText}>No description provided.</p>
                 )}
-                <h2>Owner's notes</h2>
-                <p className="listing-details-text">{listing.notes || 'No notes provided.'}</p>
+                <h2 className={sectionHeading}>Owner's notes</h2>
+                <p className={bodyText}>{listing.notes || 'No notes provided.'}</p>
 
                 {listing.isOwner && (
-                  <div className="listing-owner-panel">
-                    <div className="listing-owner-panel-heading">
-                      <h2>Manage Your Listing</h2>
+                  <div className="mt-6 rounded-[10px] border-0 border-l-4 border-solid border-l-qc-accent bg-[linear-gradient(135deg,rgba(106,51,145,0.06),rgba(226,101,63,0.06))] px-6 py-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <h2 className="m-0 text-[1.2rem] text-[#333]">Manage Your Listing</h2>
                       {!isEditing && isListingEditable(listing.status) && (
-                        <button type="button" className="listing-edit-btn" onClick={startEditing}>
+                        <button type="button" className={actionButton} onClick={startEditing}>
                           Edit
                         </button>
                       )}
                     </div>
 
                     {!isListingEditable(listing.status) ? (
-                      <p className="listing-owner-hint">
+                      <p className={ownerHint}>
                         This listing can't be edited while it's involved in a trade.
                       </p>
                     ) : isEditing ? (
                       <form
-                        className="listing-edit-form"
+                        className="mt-4 flex flex-col gap-4"
                         onSubmit={(e) => {
                           e.preventDefault();
                           void handleSave();
                         }}
                       >
-                        <label className="listing-edit-field">
+                        <label className={bookField}>
                           <span>Notes</span>
                           <textarea
+                            className={`${editControl} resize-y`}
                             value={draftNotes}
                             onChange={(e) => setDraftNotes(e.target.value)}
                             rows={4}
                             placeholder="Add notes for people interested in trading..."
                           />
                         </label>
-                        <label className="listing-edit-field">
+                        <label className={bookField}>
                           <span>Condition</span>
                           <select
+                            className={editControl}
                             value={draftConditionId}
                             onChange={(e) => setDraftConditionId(e.target.value)}
                             required
@@ -165,15 +183,15 @@ export const ListingDetailsPage = () => {
                             ))}
                           </select>
                         </label>
-                        {conditionsError && <p className="listing-details-error" role="alert">{conditionsError}</p>}
-                        {saveError && <p className="listing-details-error" role="alert">{saveError}</p>}
-                        <div className="listing-edit-actions">
-                          <button type="submit" className="listing-save-btn" disabled={saving || !draftConditionId}>
+                        {conditionsError && <p className={bookError} role="alert">{conditionsError}</p>}
+                        {saveError && <p className={bookError} role="alert">{saveError}</p>}
+                        <div className="flex gap-3">
+                          <button type="submit" className={actionButton} disabled={saving || !draftConditionId}>
                             {saving ? 'Saving...' : 'Save Changes'}
                           </button>
                           <button
                             type="button"
-                            className="listing-cancel-btn"
+                            className={cancelButton}
                             onClick={cancelEditing}
                             disabled={saving}
                           >
@@ -183,13 +201,13 @@ export const ListingDetailsPage = () => {
                       </form>
                     ) : (
                       <>
-                        <p className="listing-owner-hint">
+                        <p className={ownerHint}>
                           Update your notes or condition, or take this listing down whenever you're ready.
                         </p>
-                        {saveError && <p className="listing-details-error" role="alert">{saveError}</p>}
+                        {saveError && <p className={bookError} role="alert">{saveError}</p>}
                         <button
                           type="button"
-                          className="listing-cancel-btn"
+                          className={cancelButton}
                           onClick={() => void handleRemove()}
                           disabled={removing}
                         >
@@ -200,9 +218,9 @@ export const ListingDetailsPage = () => {
                   </div>
                 )}
 
-                <div className="listing-details-exchange">
-                  <h2>Exchange</h2>
-                  <p>Exchange requests are not available yet.</p>
+                <div className="mt-6 rounded-[8px] bg-[#f0f2ff] p-4">
+                  <h2 className="mt-0 mb-2 text-[1.2rem] text-[#333]">Exchange</h2>
+                  <p className="m-0 text-[#555]">Exchange requests are not available yet.</p>
                 </div>
               </div>
             </div>

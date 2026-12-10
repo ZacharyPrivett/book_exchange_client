@@ -1,3 +1,24 @@
+@layer theme, base, components, utilities;
+
+/* Tailwind without Preflight so the existing global styles stay unchanged */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-qc-navy: var(--qc-navy);
+  --color-qc-indigo: var(--qc-indigo);
+  --color-qc-purple: var(--qc-purple);
+  --color-qc-magenta: var(--qc-magenta);
+  --color-qc-coral: var(--qc-coral);
+  --color-qc-gold: var(--qc-gold);
+  --color-qc-accent: var(--qc-accent);
+  --color-qc-accent-shadow: var(--qc-accent-shadow);
+
+  --background-image-qc-dusk: var(--qc-gradient-dusk);
+  --background-image-qc-hero:
+    var(--qc-overlay-dusk), url('./assets/charlotte-skyline.jpg');
+}
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -84,37 +105,39 @@
   box-sizing: border-box;
 }
 
-body {
-  margin: 0;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
+@layer base {
+  body {
+    margin: 0;
   }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
+
+  h1,
+  h2 {
+    font-family: var(--heading);
+    font-weight: 500;
+    color: var(--text-h);
   }
-}
-p {
-  margin: 0;
+
+  h1 {
+    font-size: 56px;
+    letter-spacing: -1.68px;
+    margin: 32px 0;
+    @media (max-width: 1024px) {
+      font-size: 36px;
+      margin: 20px 0;
+    }
+  }
+  h2 {
+    font-size: 24px;
+    line-height: 118%;
+    letter-spacing: -0.24px;
+    margin: 0 0 8px;
+    @media (max-width: 1024px) {
+      font-size: 20px;
+    }
+  }
+  p {
+    margin: 0;
+  }
 }
 
 code,
