@@ -4,6 +4,21 @@ import { Link } from 'react-router-dom';
 import { useConditions } from '../hooks/useConditions';
 import { bookService } from '../services/bookService';
 import type { BookListing } from '../types/book';
+import {
+  bookEmpty,
+  bookError,
+  bookField,
+  bookFieldControl,
+  bookForm,
+  bookFormActions,
+  bookMeta,
+  bookNotes,
+  bookStackList,
+  bookTextarea,
+  bookYouBadge,
+  btnPrimary,
+  btnSecondary,
+} from '../styles/bookClasses';
 
 const formatDate = (dateString: string): string => {
   const date = new Date(dateString);
@@ -53,21 +68,26 @@ export const BookListings = ({ catalogId, listings, inLibrary, onListed }: BookL
   };
 
   return (
-    <div className="book-listings">
+    <div>
       {listings.length === 0 ? (
-        <p className="book-empty">Nobody is trading or giving away this book right now.</p>
+        <p className={bookEmpty}>Nobody is trading or giving away this book right now.</p>
       ) : (
-        <ul className="book-listing-list">
+        <ul className={bookStackList}>
           {listings.map((listing) => (
-            <li key={listing.id} className="book-listing-item">
+            <li
+              key={listing.id}
+              className="flex items-center justify-between gap-4 rounded-[10px] bg-[#f0f2ff] px-5 py-4 max-md:flex-col max-md:items-start"
+            >
               <div>
-                <span className="book-condition-badge">{listing.conditionName}</span>{' '}
+                <span className="inline-block rounded-full bg-qc-accent-shadow px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold text-qc-accent">
+                  {listing.conditionName}
+                </span>{' '}
                 <strong>{listing.ownerDisplayName}</strong>
-                {listing.isOwner && <span className="book-you-badge">You</span>}
-                <p className="book-listing-meta">Listed {formatDate(listing.createdAt)}</p>
-                {listing.notes && <p className="book-listing-notes">{listing.notes}</p>}
+                {listing.isOwner && <span className={bookYouBadge}>You</span>}
+                <p className={bookMeta}>Listed {formatDate(listing.createdAt)}</p>
+                {listing.notes && <p className={bookNotes}>{listing.notes}</p>}
               </div>
-              <Link className="book-btn-secondary" to={`/books/${listing.id}`}>
+              <Link className={btnSecondary} to={`/books/${listing.id}`}>
                 View listing
               </Link>
             </li>
@@ -76,20 +96,25 @@ export const BookListings = ({ catalogId, listings, inLibrary, onListed }: BookL
       )}
 
       {!hasOwnListing && !showForm && inLibrary && (
-        <button type="button" className="book-btn-primary" onClick={() => setShowForm(true)}>
+        <button type="button" className={btnPrimary} onClick={() => setShowForm(true)}>
           List a copy for trade
         </button>
       )}
 
       {!hasOwnListing && !inLibrary && (
-        <p className="book-empty">Add this book to your library to list a copy for trade.</p>
+        <p className={bookEmpty}>Add this book to your library to list a copy for trade.</p>
       )}
 
       {showForm && (
-        <form className="book-form" onSubmit={(e) => void handleSubmit(e)}>
-          <label className="book-field">
+        <form className={bookForm} onSubmit={(e) => void handleSubmit(e)}>
+          <label className={bookField}>
             <span>Condition</span>
-            <select value={conditionId} onChange={(e) => setConditionChoice(e.target.value)} required>
+            <select
+              className={bookFieldControl}
+              value={conditionId}
+              onChange={(e) => setConditionChoice(e.target.value)}
+              required
+            >
               {conditions.map((condition) => (
                 <option key={condition.id} value={condition.id}>
                   {condition.name}
@@ -97,24 +122,25 @@ export const BookListings = ({ catalogId, listings, inLibrary, onListed }: BookL
               ))}
             </select>
           </label>
-          <label className="book-field">
+          <label className={bookField}>
             <span>Notes (optional)</span>
             <textarea
+              className={bookTextarea}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
               placeholder="Any extra details about this copy..."
             />
           </label>
-          {conditionsError && <p className="book-error" role="alert">{conditionsError}</p>}
-          {error && <p className="book-error" role="alert">{error}</p>}
-          <div className="book-form-actions">
-            <button type="submit" className="book-btn-primary" disabled={submitting || !conditionId}>
+          {conditionsError && <p className={bookError} role="alert">{conditionsError}</p>}
+          {error && <p className={bookError} role="alert">{error}</p>}
+          <div className={bookFormActions}>
+            <button type="submit" className={btnPrimary} disabled={submitting || !conditionId}>
               {submitting ? 'Listing...' : 'List for trade'}
             </button>
             <button
               type="button"
-              className="book-btn-secondary"
+              className={btnSecondary}
               onClick={() => setShowForm(false)}
               disabled={submitting}
             >

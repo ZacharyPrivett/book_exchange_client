@@ -3,7 +3,23 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import type { RegisterFormData, FormErrors } from '../types/auth';
 import { AuthLayout } from '../components/AuthLayout';
-import './Auth.css';
+import {
+  authCard,
+  authError,
+  authField,
+  authFieldError,
+  authFieldGrid,
+  authForm,
+  authHint,
+  authInput,
+  authInputError,
+  authLabel,
+  authSubmit,
+  authSubtitle,
+  authSuccess,
+  authSwitch,
+  authTitle,
+} from '../styles/authClasses';
 
 export const Signup = () => {
   const [formData, setFormData] = useState<RegisterFormData>({
@@ -124,17 +140,17 @@ export const Signup = () => {
 
   return (
     <AuthLayout>
-      <div className="auth-card">
-        <h1 className="auth-title">Create your account</h1>
-        <p className="auth-subtitle">Start trading books with your community.</p>
+      <div className={authCard}>
+        <h1 className={authTitle}>Create your account</h1>
+        <p className={authSubtitle}>Start trading books with your community.</p>
 
-        {successMessage && <div className="auth-success">{successMessage}</div>}
-        {errors.general && <div className="auth-error">{errors.general}</div>}
+        {successMessage && <div className={authSuccess}>{successMessage}</div>}
+        {errors.general && <div className={authError}>{errors.general}</div>}
 
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          <div className="auth-field-grid">
-            <div className="auth-field">
-              <label htmlFor="firstName">First Name *</label>
+        <form onSubmit={handleSubmit} className={authForm} noValidate>
+          <div className={authFieldGrid}>
+            <div className={authField}>
+              <label htmlFor="firstName" className={authLabel}>First Name *</label>
               <input
                 type="text"
                 id="firstName"
@@ -142,13 +158,13 @@ export const Signup = () => {
                 value={formData.firstName}
                 onChange={handleChange}
                 disabled={loading}
-                className={errors.firstName ? 'auth-input-error' : ''}
+                className={errors.firstName ? authInputError : authInput}
               />
-              {errors.firstName && <span className="auth-field-error">{errors.firstName}</span>}
+              {errors.firstName && <span className={authFieldError}>{errors.firstName}</span>}
             </div>
 
-            <div className="auth-field">
-              <label htmlFor="lastName">Last Name *</label>
+            <div className={authField}>
+              <label htmlFor="lastName" className={authLabel}>Last Name *</label>
               <input
                 type="text"
                 id="lastName"
@@ -156,14 +172,14 @@ export const Signup = () => {
                 value={formData.lastName}
                 onChange={handleChange}
                 disabled={loading}
-                className={errors.lastName ? 'auth-input-error' : ''}
+                className={errors.lastName ? authInputError : authInput}
               />
-              {errors.lastName && <span className="auth-field-error">{errors.lastName}</span>}
+              {errors.lastName && <span className={authFieldError}>{errors.lastName}</span>}
             </div>
           </div>
 
-          <div className="auth-field">
-            <label htmlFor="displayName">Username *</label>
+          <div className={authField}>
+            <label htmlFor="displayName" className={authLabel}>Username *</label>
             <input
               type="text"
               id="displayName"
@@ -171,14 +187,14 @@ export const Signup = () => {
               value={formData.displayName}
               onChange={handleChange}
               disabled={loading}
-              className={errors.displayName ? 'auth-input-error' : ''}
+              className={errors.displayName ? authInputError : authInput}
               placeholder="This will be visible to other users"
             />
-            {errors.displayName && <span className="auth-field-error">{errors.displayName}</span>}
+            {errors.displayName && <span className={authFieldError}>{errors.displayName}</span>}
           </div>
 
-          <div className="auth-field">
-            <label htmlFor="email">Email *</label>
+          <div className={authField}>
+            <label htmlFor="email" className={authLabel}>Email *</label>
             <input
               type="email"
               id="email"
@@ -186,15 +202,15 @@ export const Signup = () => {
               value={formData.email}
               onChange={handleChange}
               disabled={loading}
-              className={errors.email ? 'auth-input-error' : ''}
+              className={errors.email ? authInputError : authInput}
               autoComplete="email"
             />
-            {errors.email && <span className="auth-field-error">{errors.email}</span>}
+            {errors.email && <span className={authFieldError}>{errors.email}</span>}
           </div>
 
-          <div className="auth-field-grid">
-            <div className="auth-field">
-              <label htmlFor="age">Age *</label>
+          <div className={authFieldGrid}>
+            <div className={authField}>
+              <label htmlFor="age" className={authLabel}>Age *</label>
               <input
                 type="number"
                 id="age"
@@ -202,14 +218,14 @@ export const Signup = () => {
                 value={formData.age}
                 onChange={handleChange}
                 disabled={loading}
-                className={errors.age ? 'auth-input-error' : ''}
+                className={errors.age ? authInputError : authInput}
                 min="13"
               />
-              {errors.age && <span className="auth-field-error">{errors.age}</span>}
+              {errors.age && <span className={authFieldError}>{errors.age}</span>}
             </div>
 
-            <div className="auth-field">
-              <label htmlFor="phoneNumber">Phone Number</label>
+            <div className={authField}>
+              <label htmlFor="phoneNumber" className={authLabel}>Phone Number</label>
               <input
                 type="tel"
                 id="phoneNumber"
@@ -218,12 +234,13 @@ export const Signup = () => {
                 onChange={handleChange}
                 disabled={loading}
                 placeholder="Optional"
+                className={authInput}
               />
             </div>
           </div>
 
-          <div className="auth-field">
-            <label htmlFor="password">Password *</label>
+          <div className={authField}>
+            <label htmlFor="password" className={authLabel}>Password *</label>
             <input
               type="password"
               id="password"
@@ -231,15 +248,15 @@ export const Signup = () => {
               value={formData.password}
               onChange={handleChange}
               disabled={loading}
-              className={errors.password ? 'auth-input-error' : ''}
+              className={errors.password ? authInputError : authInput}
               autoComplete="new-password"
             />
-            {errors.password && <span className="auth-field-error">{errors.password}</span>}
-            <small>Minimum 10 characters</small>
+            {errors.password && <span className={authFieldError}>{errors.password}</span>}
+            <small className={authHint}>Minimum 10 characters</small>
           </div>
 
-          <div className="auth-field">
-            <label htmlFor="confirmPassword">Confirm Password *</label>
+          <div className={authField}>
+            <label htmlFor="confirmPassword" className={authLabel}>Confirm Password *</label>
             <input
               type="password"
               id="confirmPassword"
@@ -247,18 +264,18 @@ export const Signup = () => {
               value={formData.confirmPassword}
               onChange={handleChange}
               disabled={loading}
-              className={errors.confirmPassword ? 'auth-input-error' : ''}
+              className={errors.confirmPassword ? authInputError : authInput}
               autoComplete="new-password"
             />
-            {errors.confirmPassword && <span className="auth-field-error">{errors.confirmPassword}</span>}
+            {errors.confirmPassword && <span className={authFieldError}>{errors.confirmPassword}</span>}
           </div>
 
-          <button type="submit" className="auth-submit" disabled={loading}>
+          <button type="submit" className={authSubmit} disabled={loading}>
             {loading ? 'Creating Account…' : 'Create Account'}
           </button>
         </form>
 
-        <p className="auth-switch">
+        <p className={authSwitch}>
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       </div>

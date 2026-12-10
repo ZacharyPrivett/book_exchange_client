@@ -3,6 +3,21 @@ import type { FormEvent } from 'react';
 import { bookService } from '../services/bookService';
 import type { Review } from '../types/book';
 import { formatRating } from '../utils/rating';
+import {
+  bookError,
+  bookField,
+  bookFieldControl,
+  bookForm,
+  bookFormActions,
+  bookEmpty,
+  bookMeta,
+  bookNotes,
+  bookStackList,
+  bookTextarea,
+  bookYouBadge,
+  btnPrimary,
+  btnSecondary,
+} from '../styles/bookClasses';
 
 const formatDate = (dateString: string): string => {
   const date = new Date(dateString);
@@ -111,18 +126,19 @@ export const BookReviews = ({ catalogId, onChanged }: BookReviewsProps) => {
   };
 
   return (
-    <div className="book-reviews">
+    <div>
       {!editing && !myReview && (
-        <button type="button" className="book-btn-primary" onClick={() => startEditing()}>
+        <button type="button" className={btnPrimary} onClick={() => startEditing()}>
           Write a review
         </button>
       )}
 
       {editing && (
-        <form className="book-form" onSubmit={(e) => void handleSubmit(e)}>
-          <label className="book-field">
+        <form className={bookForm} onSubmit={(e) => void handleSubmit(e)}>
+          <label className={bookField}>
             <span>Rating (0 – 10)</span>
             <input
+              className={`${bookFieldControl} max-w-[10rem]`}
               type="number"
               min={0}
               max={10}
@@ -132,23 +148,24 @@ export const BookReviews = ({ catalogId, onChanged }: BookReviewsProps) => {
               required
             />
           </label>
-          <label className="book-field">
+          <label className={bookField}>
             <span>Review (optional)</span>
             <textarea
+              className={bookTextarea}
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               rows={4}
               placeholder="What did you think of this book?"
             />
           </label>
-          {formError && <p className="book-error" role="alert">{formError}</p>}
-          <div className="book-form-actions">
-            <button type="submit" className="book-btn-primary" disabled={submitting}>
+          {formError && <p className={bookError} role="alert">{formError}</p>}
+          <div className={bookFormActions}>
+            <button type="submit" className={btnPrimary} disabled={submitting}>
               {submitting ? 'Saving...' : myReview ? 'Save review' : 'Post review'}
             </button>
             <button
               type="button"
-              className="book-btn-secondary"
+              className={btnSecondary}
               onClick={() => setEditing(false)}
               disabled={submitting}
             >
@@ -158,35 +175,35 @@ export const BookReviews = ({ catalogId, onChanged }: BookReviewsProps) => {
         </form>
       )}
 
-      {!editing && formError && <p className="book-error" role="alert">{formError}</p>}
+      {!editing && formError && <p className={bookError} role="alert">{formError}</p>}
 
       {loading && <p role="status">Loading reviews...</p>}
-      {loadError && <p className="book-error" role="alert">{loadError}</p>}
+      {loadError && <p className={bookError} role="alert">{loadError}</p>}
       {!loading && !loadError && reviews.length === 0 && (
-        <p className="book-empty">No reviews yet. Be the first to review this book!</p>
+        <p className={bookEmpty}>No reviews yet. Be the first to review this book!</p>
       )}
 
-      <ul className="book-review-list">
+      <ul className={bookStackList}>
         {reviews.map((review) => (
-          <li key={review.id} className="book-review-item">
-            <div className="book-review-header">
+          <li key={review.id} className="rounded-[10px] bg-[#f0f2ff] px-5 py-4">
+            <div className="flex items-center gap-1">
               <strong>{review.reviewerDisplayName}</strong>
-              {review.isOwner && <span className="book-you-badge">You</span>}
-              <span className="book-review-rating">★ {formatRating(review.rating)}</span>
+              {review.isOwner && <span className={bookYouBadge}>You</span>}
+              <span className="ml-auto font-bold text-[#b7791f]">★ {formatRating(review.rating)}</span>
             </div>
-            <p className="book-listing-meta">
+            <p className={bookMeta}>
               {formatDate(review.createdAt)}
               {review.updatedAt && ' (edited)'}
             </p>
-            {review.reviewText && <p className="book-review-text">{review.reviewText}</p>}
+            {review.reviewText && <p className={bookNotes}>{review.reviewText}</p>}
             {review.isOwner && !editing && (
-              <div className="book-form-actions">
-                <button type="button" className="book-btn-secondary" onClick={() => startEditing(review)}>
+              <div className={bookFormActions}>
+                <button type="button" className={btnSecondary} onClick={() => startEditing(review)}>
                   Edit
                 </button>
                 <button
                   type="button"
-                  className="book-btn-secondary"
+                  className={btnSecondary}
                   onClick={() => void handleDelete()}
                   disabled={submitting}
                 >

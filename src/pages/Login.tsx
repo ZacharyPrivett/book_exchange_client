@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthLayout } from '../components/AuthLayout';
 import { GoogleIcon, MicrosoftIcon } from '../components/BrandIcons';
-import './Auth.css';
+import { authCard, authCheckbox, authDivider, authDividerText, authError, authField, authFieldRow, authForm, authInlineLink, authInput, authLabel, authOauthBtn, authOauthGroup, authSubmit, authSubtitle, authSwitch, authTitle } from '../styles/authClasses';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -55,14 +55,14 @@ export const Login = () => {
 
   return (
     <AuthLayout>
-      <div className="auth-card">
-        <h1 className="auth-title">Welcome back</h1>
-        <p className="auth-subtitle">Log in to continue trading books.</p>
+      <div className={authCard}>
+        <h1 className={authTitle}>Welcome back</h1>
+        <p className={authSubtitle}>Log in to continue trading books.</p>
 
-        <div className="auth-oauth-group">
+        <div className={authOauthGroup}>
           <button
             type="button"
-            className="auth-oauth-btn"
+            className={authOauthBtn}
             onClick={() => handleOAuthLogin('Google')}
             disabled={isLoading}
           >
@@ -72,7 +72,7 @@ export const Login = () => {
 
           <button
             type="button"
-            className="auth-oauth-btn"
+            className={authOauthBtn}
             onClick={() => handleOAuthLogin('Microsoft')}
             disabled={isLoading}
           >
@@ -81,18 +81,19 @@ export const Login = () => {
           </button>
         </div>
 
-        <div className="auth-divider">
-          <span>OR</span>
+        <div className={authDivider}>
+          <span className={authDividerText}>OR</span>
         </div>
 
-        {error && <div className="auth-error">{error}</div>}
+        {error && <div className={authError}>{error}</div>}
 
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          <div className="auth-field">
-            <label htmlFor="email">Email</label>
+        <form onSubmit={handleSubmit} className={authForm} noValidate>
+          <div className={authField}>
+            <label htmlFor="email" className={authLabel}>Email</label>
             <input
               type="email"
               id="email"
+              className={authInput}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -102,16 +103,17 @@ export const Login = () => {
             />
           </div>
 
-          <div className="auth-field">
-            <div className="auth-field-row">
-              <label htmlFor="password">Password</label>
-              <a href="#forgot-password" className="auth-inline-link">
+          <div className={authField}>
+            <div className={authFieldRow}>
+              <label htmlFor="password" className={authLabel}>Password</label>
+              <a href="#forgot-password" className={authInlineLink}>
                 Forgot password?
               </a>
             </div>
             <input
               type="password"
               id="password"
+              className={authInput}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -121,7 +123,7 @@ export const Login = () => {
             />
           </div>
 
-          <label className="auth-checkbox">
+          <label className={authCheckbox}>
             <input
               type="checkbox"
               checked={rememberMe}
@@ -131,12 +133,12 @@ export const Login = () => {
             Remember me
           </label>
 
-          <button type="submit" className="auth-submit" disabled={isLoading}>
+          <button type="submit" className={authSubmit} disabled={isLoading}>
             {isLoading ? 'Logging in…' : 'Log in'}
           </button>
         </form>
 
-        <p className="auth-switch">
+        <p className={authSwitch}>
           Don't have an account? <Link to="/signup">Sign up</Link>
         </p>
       </div>

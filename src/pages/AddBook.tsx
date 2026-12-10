@@ -6,7 +6,31 @@ import { bookService } from '../services/bookService';
 import { BookSearchResultSource } from '../types/book';
 import type { BookSearchResult, Condition, LibraryEntry, ShelfStatus } from '../types/book';
 import { SHELF_STATUS_OPTIONS } from '../utils/shelfStatus';
-import './AddBook.css';
+
+const card = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)]';
+
+const btnBase =
+  'cursor-pointer whitespace-nowrap rounded-[8px] border-0 px-6 py-3 text-base font-semibold transition-all duration-300';
+const btnPrimary = `${btnBase} bg-qc-dusk text-white enabled:hover:-translate-y-[2px] enabled:hover:shadow-[0_4px_12px_var(--qc-accent-shadow)] disabled:cursor-not-allowed disabled:opacity-60`;
+const btnSecondary = `${btnBase} bg-[#f0f0f5] text-[#333] enabled:hover:bg-[#e5e5ee]`;
+
+const resultCover =
+  'flex h-[80px] w-[56px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-[#f0f0f5] [&_img]:h-full [&_img]:w-full [&_img]:object-cover';
+const resultPlaceholder = 'text-[1.75rem]';
+const resultInfo = 'min-w-0 flex-1';
+const resultTitle = 'm-0 mb-1 text-[1.1rem] text-[#333]';
+const resultAuthors = 'm-0 mb-[0.35rem] text-[0.9rem] text-[#666]';
+const linkButton =
+  'cursor-pointer border-0 bg-transparent p-0 text-[0.95rem] text-qc-accent transition-colors duration-300 [font-family:inherit] hover:text-[var(--qc-accent-dark)] hover:underline';
+const backLink = 'mb-6 inline-block';
+
+const formGroup = 'mb-5';
+const formLabel = 'mb-2 block text-[0.95rem] font-medium text-[#555]';
+const formControl =
+  'box-border w-full rounded-[8px] border-2 border-solid border-[#e0e0e0] p-3 text-base [font-family:inherit] transition-[border-color_0.3s] focus:border-qc-accent focus:outline-none';
+const formRow = 'grid grid-cols-[1fr_1fr] gap-4 max-[600px]:grid-cols-1';
+const formError =
+  'mb-4 rounded-[8px] border-0 border-l-4 border-solid border-[#c33] bg-[#fdecea] p-3 text-[0.9rem] text-[#c33]';
 
 type Step = 'search' | 'confirm' | 'manual' | 'success';
 
@@ -56,10 +80,13 @@ const ShelfAndListingFields = ({
   onNotesChange,
 }: ShelfAndListingFieldsProps) => (
   <>
-    <div className="form-group">
-      <label htmlFor={`${idPrefix}ShelfStatus`}>Shelf status</label>
+    <div className={formGroup}>
+      <label className={formLabel} htmlFor={`${idPrefix}ShelfStatus`}>
+        Shelf status
+      </label>
       <select
         id={`${idPrefix}ShelfStatus`}
+        className={formControl}
         value={shelfStatus}
         onChange={(e) => onShelfStatusChange(e.target.value as ShelfStatus)}
       >
@@ -71,10 +98,11 @@ const ShelfAndListingFields = ({
       </select>
     </div>
 
-    <div className="form-group">
-      <label htmlFor={`${idPrefix}ListForTrade`}>
+    <div className={formGroup}>
+      <label className={formLabel} htmlFor={`${idPrefix}ListForTrade`}>
         <input
           id={`${idPrefix}ListForTrade`}
+          className={formControl}
           type="checkbox"
           checked={listForTrade}
           onChange={(e) => onListForTradeChange(e.target.checked)}
@@ -85,10 +113,13 @@ const ShelfAndListingFields = ({
 
     {listForTrade && (
       <>
-        <div className="form-group">
-          <label htmlFor={`${idPrefix}Condition`}>Condition</label>
+        <div className={formGroup}>
+          <label className={formLabel} htmlFor={`${idPrefix}Condition`}>
+            Condition
+          </label>
           <select
             id={`${idPrefix}Condition`}
+            className={formControl}
             value={conditionId}
             onChange={(e) => onConditionIdChange(e.target.value)}
             required
@@ -101,10 +132,13 @@ const ShelfAndListingFields = ({
           </select>
         </div>
 
-        <div className="form-group">
-          <label htmlFor={`${idPrefix}Notes`}>Listing notes (optional)</label>
+        <div className={formGroup}>
+          <label className={formLabel} htmlFor={`${idPrefix}Notes`}>
+            Listing notes (optional)
+          </label>
           <textarea
             id={`${idPrefix}Notes`}
+            className={formControl}
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
             placeholder="Any extra details about this copy..."
@@ -303,62 +337,66 @@ export const AddBook = () => {
   };
 
   return (
-    <div className="add-book">
+    <div className="relative min-h-screen bg-qc-hero bg-cover bg-center bg-no-repeat bg-fixed max-[600px]:bg-scroll">
       <Navbar />
-      <div className="add-book-container">
-        <section className="add-book-header">
-          <h1>Add a Book to Your Library 📚</h1>
-          <p>Search for a book to add it to your library, or add it manually if we can't find it.</p>
+      <div className="mx-auto max-w-[800px] p-8 max-[600px]:p-4">
+        <section className={`${card} mb-8`}>
+          <h1 className="m-0 mb-2 text-[2rem] text-[#333]">Add a Book to Your Library 📚</h1>
+          <p className="m-0 text-[1.1rem] text-[#666]">Search for a book to add it to your library, or add it manually if we can't find it.</p>
         </section>
 
         {step === 'search' && (
-          <section className="add-book-card">
-            <form className="search-form" onSubmit={handleSearch}>
+          <section className={card}>
+            <form className="mb-6 flex gap-3 max-[600px]:flex-col" onSubmit={handleSearch}>
               <input
                 type="text"
+                className="box-border flex-1 rounded-[8px] border-2 border-solid border-[#e0e0e0] p-3 text-base transition-[border-color_0.3s] focus:border-qc-accent focus:outline-none"
                 placeholder="Search by title, author, genre, or ISBN..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 disabled={searching}
               />
-              <button type="submit" className="btn-primary" disabled={searching || !query.trim()}>
+              <button type="submit" className={btnPrimary} disabled={searching || !query.trim()}>
                 {searching ? 'Searching...' : 'Search'}
               </button>
             </form>
 
-            {searchError && <p className="form-error">{searchError}</p>}
+            {searchError && <p className={formError}>{searchError}</p>}
 
             {hasSearched && !searching && (
-              <div className="search-results">
+              <div>
                 {results.length > 0 ? (
-                  <ul className="result-list">
+                  <ul className="m-0 mb-6 list-none p-0">
                     {results.map((result, index) => (
-                      <li key={result.catalogId ?? result.googleBooksId ?? index} className="result-item">
-                        <div className="result-cover">
+                      <li
+                        key={result.catalogId ?? result.googleBooksId ?? index}
+                        className="mb-3 flex items-center gap-4 rounded-[8px] border border-solid border-[#eee] p-4 transition-[background] duration-200 hover:bg-[#f9f9f9] max-[600px]:flex-wrap"
+                      >
+                        <div className={resultCover}>
                           {result.coverImageUrl ? (
                             <img src={result.coverImageUrl} alt={result.title} />
                           ) : (
-                            <div className="result-cover-placeholder">📖</div>
+                            <div className={resultPlaceholder}>📖</div>
                           )}
                         </div>
-                        <div className="result-info">
-                          <h3>{result.title}</h3>
-                          <p className="result-authors">
+                        <div className={resultInfo}>
+                          <h3 className={resultTitle}>{result.title}</h3>
+                          <p className={resultAuthors}>
                             {result.authors.length > 0 ? result.authors.join(', ') : 'Unknown author'}
                           </p>
-                          <span className="result-source-badge">{sourceLabel(result.source)}</span>
+                          <span className="inline-block rounded-[999px] bg-[#ede9fe] px-[0.6rem] py-[0.2rem] text-[0.75rem] font-semibold text-qc-accent">{sourceLabel(result.source)}</span>
                         </div>
-                        <button className="btn-secondary" onClick={() => handleSelectResult(result)}>
+                        <button className={btnSecondary} onClick={() => handleSelectResult(result)}>
                           Select
                         </button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="no-results">No matches found for "{query}".</p>
+                  <p className="mb-4 text-[#666]">No matches found for "{query}".</p>
                 )}
 
-                <button className="link-button" onClick={handleStartManualEntry}>
+                <button className={linkButton} onClick={handleStartManualEntry}>
                   Can't find your book? Add it manually
                 </button>
               </div>
@@ -367,30 +405,30 @@ export const AddBook = () => {
         )}
 
         {step === 'confirm' && selectedResult && (
-          <section className="add-book-card">
-            <button className="link-button back-link" onClick={handleBackToSearch}>
+          <section className={card}>
+            <button className={`${linkButton} ${backLink}`} onClick={handleBackToSearch}>
               ← Back to search
             </button>
 
-            <div className="selected-book">
-              <div className="result-cover">
+            <div className="mb-6 flex items-center gap-4 border-0 border-b border-solid border-[#eee] pb-6">
+              <div className={resultCover}>
                 {selectedResult.coverImageUrl ? (
                   <img src={selectedResult.coverImageUrl} alt={selectedResult.title} />
                 ) : (
-                  <div className="result-cover-placeholder">📖</div>
+                  <div className={resultPlaceholder}>📖</div>
                 )}
               </div>
-              <div className="result-info">
-                <h3>{selectedResult.title}</h3>
-                <p className="result-authors">
+              <div className={resultInfo}>
+                <h3 className={resultTitle}>{selectedResult.title}</h3>
+                <p className={resultAuthors}>
                   {selectedResult.authors.length > 0 ? selectedResult.authors.join(', ') : 'Unknown author'}
                 </p>
-                {selectedResult.publisher && <p className="result-meta">{selectedResult.publisher}</p>}
+                {selectedResult.publisher && <p className="mt-1 mb-0 text-[0.85rem] text-[#999]">{selectedResult.publisher}</p>}
               </div>
             </div>
 
-            <form className="confirm-form" onSubmit={handleConfirmSubmit}>
-              {conditionsError && listForTrade && <p className="form-error">{conditionsError}</p>}
+            <form onSubmit={handleConfirmSubmit}>
+              {conditionsError && listForTrade && <p className={formError}>{conditionsError}</p>}
 
               <ShelfAndListingFields
                 idPrefix="confirm"
@@ -405,9 +443,9 @@ export const AddBook = () => {
                 onNotesChange={setNotes}
               />
 
-              {submitError && <p className="form-error">{submitError}</p>}
+              {submitError && <p className={formError}>{submitError}</p>}
 
-              <button type="submit" className="btn-primary" disabled={submitting || (listForTrade && !conditionId)}>
+              <button type="submit" className={btnPrimary} disabled={submitting || (listForTrade && !conditionId)}>
                 {submitting ? 'Adding...' : 'Add to My Library'}
               </button>
             </form>
@@ -415,17 +453,18 @@ export const AddBook = () => {
         )}
 
         {step === 'manual' && (
-          <section className="add-book-card">
-            <button className="link-button back-link" onClick={handleBackToSearch}>
+          <section className={card}>
+            <button className={`${linkButton} ${backLink}`} onClick={handleBackToSearch}>
               ← Back to search
             </button>
 
             <h2>Add This Book Manually</h2>
-            <form className="manual-form" onSubmit={handleManualSubmit}>
-              <div className="form-group">
-                <label htmlFor="manualTitle">Title *</label>
+            <form onSubmit={handleManualSubmit}>
+              <div className={formGroup}>
+                <label className={formLabel} htmlFor="manualTitle">Title *</label>
                 <input
                   id="manualTitle"
+                  className={formControl}
                   type="text"
                   value={manualTitle}
                   onChange={(e) => setManualTitle(e.target.value)}
@@ -433,10 +472,11 @@ export const AddBook = () => {
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="manualAuthors">Author(s) * (comma-separated)</label>
+              <div className={formGroup}>
+                <label className={formLabel} htmlFor="manualAuthors">Author(s) * (comma-separated)</label>
                 <input
                   id="manualAuthors"
+                  className={formControl}
                   type="text"
                   value={manualAuthors}
                   onChange={(e) => setManualAuthors(e.target.value)}
@@ -445,21 +485,23 @@ export const AddBook = () => {
                 />
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="manualGenres">Genre(s) (comma-separated)</label>
+              <div className={formRow}>
+                <div className={formGroup}>
+                  <label className={formLabel} htmlFor="manualGenres">Genre(s) (comma-separated)</label>
                   <input
                     id="manualGenres"
+                    className={formControl}
                     type="text"
                     value={manualGenres}
                     onChange={(e) => setManualGenres(e.target.value)}
                     placeholder="e.g. Fantasy, Adventure"
                   />
                 </div>
-                <div className="form-group">
-                  <label htmlFor="manualPublisher">Publisher</label>
+                <div className={formGroup}>
+                  <label className={formLabel} htmlFor="manualPublisher">Publisher</label>
                   <input
                     id="manualPublisher"
+                    className={formControl}
                     type="text"
                     value={manualPublisher}
                     onChange={(e) => setManualPublisher(e.target.value)}
@@ -467,20 +509,22 @@ export const AddBook = () => {
                 </div>
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="manualPublishedYear">Published Year</label>
+              <div className={formRow}>
+                <div className={formGroup}>
+                  <label className={formLabel} htmlFor="manualPublishedYear">Published Year</label>
                   <input
                     id="manualPublishedYear"
+                    className={formControl}
                     type="number"
                     value={manualPublishedYear}
                     onChange={(e) => setManualPublishedYear(e.target.value)}
                   />
                 </div>
-                <div className="form-group">
-                  <label htmlFor="manualPageCount">Page Count</label>
+                <div className={formGroup}>
+                  <label className={formLabel} htmlFor="manualPageCount">Page Count</label>
                   <input
                     id="manualPageCount"
+                    className={formControl}
                     type="number"
                     value={manualPageCount}
                     onChange={(e) => setManualPageCount(e.target.value)}
@@ -488,20 +532,22 @@ export const AddBook = () => {
                 </div>
               </div>
 
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="manualIsbn10">ISBN-10</label>
+              <div className={formRow}>
+                <div className={formGroup}>
+                  <label className={formLabel} htmlFor="manualIsbn10">ISBN-10</label>
                   <input
                     id="manualIsbn10"
+                    className={formControl}
                     type="text"
                     value={manualIsbn10}
                     onChange={(e) => setManualIsbn10(e.target.value)}
                   />
                 </div>
-                <div className="form-group">
-                  <label htmlFor="manualIsbn13">ISBN-13</label>
+                <div className={formGroup}>
+                  <label className={formLabel} htmlFor="manualIsbn13">ISBN-13</label>
                   <input
                     id="manualIsbn13"
+                    className={formControl}
                     type="text"
                     value={manualIsbn13}
                     onChange={(e) => setManualIsbn13(e.target.value)}
@@ -509,27 +555,29 @@ export const AddBook = () => {
                 </div>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="manualCoverImageUrl">Cover Image URL</label>
+              <div className={formGroup}>
+                <label className={formLabel} htmlFor="manualCoverImageUrl">Cover Image URL</label>
                 <input
                   id="manualCoverImageUrl"
+                  className={formControl}
                   type="text"
                   value={manualCoverImageUrl}
                   onChange={(e) => setManualCoverImageUrl(e.target.value)}
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="manualDescription">Description</label>
+              <div className={formGroup}>
+                <label className={formLabel} htmlFor="manualDescription">Description</label>
                 <textarea
                   id="manualDescription"
+                  className={formControl}
                   value={manualDescription}
                   onChange={(e) => setManualDescription(e.target.value)}
                   rows={3}
                 />
               </div>
 
-              {conditionsError && listForTrade && <p className="form-error">{conditionsError}</p>}
+              {conditionsError && listForTrade && <p className={formError}>{conditionsError}</p>}
 
               <ShelfAndListingFields
                 idPrefix="manual"
@@ -544,9 +592,9 @@ export const AddBook = () => {
                 onNotesChange={setNotes}
               />
 
-              {manualFormError && <p className="form-error">{manualFormError}</p>}
+              {manualFormError && <p className={formError}>{manualFormError}</p>}
 
-              <button type="submit" className="btn-primary" disabled={submitting}>
+              <button type="submit" className={btnPrimary} disabled={submitting}>
                 {submitting ? 'Adding...' : 'Add to My Library'}
               </button>
             </form>
@@ -554,27 +602,28 @@ export const AddBook = () => {
         )}
 
         {step === 'success' && completed && (
-          <section className="add-book-card success-card">
-            <div className="success-icon">✅</div>
-            <h2>"{completed.entry.title}" was added to your library!</h2>
-            <p>
+          <section className={`${card} text-center`}>
+            <div className="mb-4 text-[3rem]">✅</div>
+            <h2 className="m-0 mb-2 text-[#333]">"{completed.entry.title}" was added to your library!</h2>
+            <p className="mb-6 text-[#666]">
               {completed.listed
                 ? 'A copy is now listed for trade.'
                 : 'It is on your shelf only — it is not listed for trade.'}
             </p>
             {completed.listError && (
-              <p className="form-error">
+              // Matches the original look: `.success-card p` out-specifies `.form-error`, so this error renders grey with a 1.5rem bottom margin.
+              <p className="mb-6 rounded-[8px] border-0 border-l-4 border-solid border-[#c33] bg-[#fdecea] p-3 text-[0.9rem] text-[#666]">
                 We couldn't list it for trade. You can list it from the book's page.
               </p>
             )}
-            <div className="success-actions">
-              <button className="btn-primary" onClick={handleAddAnother}>
+            <div className="flex justify-center gap-4 max-[600px]:flex-col">
+              <button className={btnPrimary} onClick={handleAddAnother}>
                 Add Another Book
               </button>
-              <button className="btn-secondary" onClick={() => navigate(`/book/${completed.entry.bookCatalogId}`)}>
+              <button className={btnSecondary} onClick={() => navigate(`/book/${completed.entry.bookCatalogId}`)}>
                 View Book
               </button>
-              <button className="btn-secondary" onClick={() => navigate('/dashboard')}>
+              <button className={btnSecondary} onClick={() => navigate('/dashboard')}>
                 Back to Dashboard
               </button>
             </div>
