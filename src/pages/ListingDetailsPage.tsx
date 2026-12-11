@@ -96,12 +96,30 @@ export const ListingDetailsPage = () => {
           {error && <p className={bookError} role="alert">{error}</p>}
           {listing && statusMeta && (
             <div className="grid grid-cols-[minmax(160px,250px)_minmax(0,1fr)] gap-8 max-md:grid-cols-1">
-              <div className="flex min-h-[300px] items-center justify-center self-start overflow-hidden rounded-[10px] bg-[#f0f2ff] text-[4rem] [&_img]:block [&_img]:h-auto [&_img]:w-full max-md:min-h-[250px] max-md:w-[min(100%,250px)]">
+              <div className="flex flex-col gap-3 self-start">
+              <div className="flex min-h-[300px] items-center justify-center overflow-hidden rounded-[10px] bg-[#f0f2ff] text-[4rem] [&_img]:block [&_img]:h-auto [&_img]:w-full max-md:min-h-[250px] max-md:w-[min(100%,250px)]">
                 {listing.coverImageUrl ? (
                   <img src={listing.coverImageUrl} alt={`Cover of ${listing.title}`} />
                 ) : (
                   <span aria-label="No cover available">📖</span>
                 )}
+              </div>
+              {listing.isOwner && !isEditing && isListingEditable(listing.status) && (
+                <>
+                  <button type="button" className={`${actionButton} w-full`} onClick={startEditing}>
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className={`${cancelButton} w-full`}
+                    onClick={() => void handleRemove()}
+                    disabled={removing}
+                  >
+                    {removing ? 'Taking down...' : 'Take Down Listing'}
+                  </button>
+                  {saveError && <p className={bookError} role="alert">{saveError}</p>}
+                </>
+              )}
               </div>
               <div>
                 <span
@@ -113,6 +131,16 @@ export const ListingDetailsPage = () => {
                 <p className="m-0 mb-2 text-[#666]">
                   {listing.authors.length ? listing.authors.join(', ') : 'Unknown author'}
                 </p>
+                <div className="mb-6 flex flex-wrap items-center gap-3">
+                  {!listing.isOwner && (
+                    <>
+                      <button type="button" className={actionButton} disabled>
+                        Request trade
+                      </button>
+                      <span className={ownerHint}>Trade requests are coming soon.</span>
+                    </>
+                  )}
+                </div>
                 <Link className="mb-6 inline-block font-semibold text-qc-accent" to={`/book/${listing.catalogId}`}>
                   View book page, ratings &amp; reviews →
                 </Link>
@@ -125,25 +153,9 @@ export const ListingDetailsPage = () => {
                   <div><dt className={factTerm}>Listed by</dt><dd className={factValue}>{listing.ownerDisplayName}</dd></div>
                   <div><dt className={factTerm}>Listed on</dt><dd className={factValue}>{formatListedDate(listing.createdAt)}</dd></div>
                 </dl>
-                <h2 className={sectionHeading}>Description</h2>
-                {description ? (
-                  <div className={bodyText} dangerouslySetInnerHTML={{ __html: description }} />
-                ) : (
-                  <p className={bodyText}>No description provided.</p>
-                )}
-                <h2 className={sectionHeading}>Owner's notes</h2>
-                <p className={bodyText}>{listing.notes || 'No notes provided.'}</p>
-
-                {listing.isOwner && (
+                {listing.isOwner && (!isListingEditable(listing.status) || isEditing) && (
                   <div className="mt-6 rounded-[10px] border-0 border-l-4 border-solid border-l-qc-accent bg-[linear-gradient(135deg,rgba(106,51,145,0.06),rgba(226,101,63,0.06))] px-6 py-5">
-                    <div className="flex items-center justify-between gap-4">
-                      <h2 className="m-0 text-[1.2rem] text-[#333]">Manage Your Listing</h2>
-                      {!isEditing && isListingEditable(listing.status) && (
-                        <button type="button" className={actionButton} onClick={startEditing}>
-                          Edit
-                        </button>
-                      )}
-                    </div>
+                    <h2 className="m-0 text-[1.2rem] text-[#333]">Manage Your Listing</h2>
 
                     {!isListingEditable(listing.status) ? (
                       <p className={ownerHint}>
@@ -199,29 +211,18 @@ export const ListingDetailsPage = () => {
                           </button>
                         </div>
                       </form>
-                    ) : (
-                      <>
-                        <p className={ownerHint}>
-                          Update your notes or condition, or take this listing down whenever you're ready.
-                        </p>
-                        {saveError && <p className={bookError} role="alert">{saveError}</p>}
-                        <button
-                          type="button"
-                          className={cancelButton}
-                          onClick={() => void handleRemove()}
-                          disabled={removing}
-                        >
-                          {removing ? 'Taking down...' : 'Take Down Listing'}
-                        </button>
-                      </>
-                    )}
+                    ) : null}
                   </div>
                 )}
 
-                <div className="mt-6 rounded-[8px] bg-[#f0f2ff] p-4">
-                  <h2 className="mt-0 mb-2 text-[1.2rem] text-[#333]">Exchange</h2>
-                  <p className="m-0 text-[#555]">Exchange requests are not available yet.</p>
-                </div>
+                <h2 className={sectionHeading}>Description</h2>
+                {description ? (
+                  <div className={bodyText} dangerouslySetInnerHTML={{ __html: description }} />
+                ) : (
+                  <p className={bodyText}>No description provided.</p>
+                )}
+                <h2 className={sectionHeading}>Owner's notes</h2>
+                <p className={bodyText}>{listing.notes || 'No notes provided.'}</p>
               </div>
             </div>
           )}
