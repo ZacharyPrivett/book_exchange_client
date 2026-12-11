@@ -9,6 +9,7 @@ import { AddBook } from './pages/AddBook';
 import { BrowseBooks } from './pages/BrowseBooks';
 import { ListingDetailsPage } from './pages/ListingDetailsPage';
 import { Book } from './pages/Book';
+import { Profile } from './pages/Profile';
 import OAuthCallback from './components/OAuthCallback';
 
 
@@ -58,6 +59,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <Book />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
               </ProtectedRoute>
             }
           />

@@ -88,9 +88,19 @@ const Navbar = () => {
                   id={menuId}
                   className="absolute right-0 top-full z-10 mt-2 w-[min(16rem,calc(100vw-2rem))] rounded-[12px] bg-white p-2 text-qc-navy shadow-[0_8px_24px_rgba(0,0,0,0.2)]"
                 >
+                  <ul className="m-0 list-none p-0 text-sm text-qc-navy">
+                    <li>
+                      <Link
+                        to="/profile"
+                        onClick={() => setMenuOpen(false)}
+                        className="block rounded-[8px] px-3 py-2 font-semibold text-qc-navy no-underline hover:bg-[#f4f3ec]"
+                      >
+                        Profile
+                      </Link>
+                    </li>
+                  </ul>
                   <p className="px-3 py-2 text-sm font-semibold text-[#666]">Coming soon</p>
                   <ul className="m-0 list-none p-0 text-sm text-[#666]">
-                    <li className="px-3 py-2">Profile</li>
                     <li className="px-3 py-2">Appearance: Light / Dark / System</li>
                     <li className="px-3 py-2">Settings</li>
                     <li className="px-3 py-2">Help &amp; safety</li>
