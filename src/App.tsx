@@ -11,12 +11,15 @@ import { ListingDetailsPage } from './pages/ListingDetailsPage';
 import { Book } from './pages/Book';
 import { Profile } from './pages/Profile';
 import OAuthCallback from './components/OAuthCallback';
+import { TradeChatProvider } from './contexts/TradeChatProvider';
+import { TradeChatDock } from './components/TradeChatDock';
 
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <TradeChatProvider>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
@@ -71,6 +74,8 @@ function App() {
             }
           />
         </Routes>
+        <TradeChatDock />
+        </TradeChatProvider>
       </AuthProvider>
     </BrowserRouter>
   );

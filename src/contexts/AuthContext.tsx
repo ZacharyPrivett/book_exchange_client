@@ -27,7 +27,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     if (token && userString) {
       try {
-        const userData = JSON.parse(userString);
+        const stored = JSON.parse(userString);
+        // Sessions started by Google/Microsoft sign-in before userId was mapped stored the profile DTO, which uses `id`.
+        const userData: User = { ...stored, userId: stored.userId ?? stored.id };
+        if (!stored.userId) {
+          localStorage.setItem('user', JSON.stringify(userData));
+        }
         setUser(userData);
       } catch (error) {
         // If parsing fails, clear invalid data
@@ -83,7 +88,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Fetch user profile from the backend
       const response = await api.get('/users/me');
-      const userData = response.data;
+      // /users/me returns the profile DTO (`id`), while the rest of the app uses `userId`.
+      const userData: User = {
+        userId: response.data.id,
+        email: response.data.email,
+        displayName: response.data.displayName,
+        roles: response.data.roles,
+      };
       localStorage.setItem('user', JSON.stringify(userData));
       setUser(userData);
     } catch (error) {

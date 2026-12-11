@@ -98,6 +98,8 @@ export interface LibraryEntry {
   authors: string[];
   coverImageUrl: string | null;
   status: ShelfStatus;
+  /** False when the user has read the book but doesn't hold a copy, e.g. one received in a trade. */
+  ownsCopy: boolean;
   createdAt: string;
   updatedAt: string | null;
 }

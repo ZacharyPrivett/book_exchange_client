@@ -38,6 +38,8 @@ interface CompletedAdd {
   entry: LibraryEntry;
   listed: boolean;
   listError: boolean;
+  /** Listing was skipped because the library entry isn't marked as an owned copy. */
+  notOwned: boolean;
 }
 
 const sourceLabel = (source: BookSearchResultSource) => {
@@ -238,7 +240,9 @@ export const AddBook = () => {
   const finishAdd = async (entry: LibraryEntry) => {
     let listed = false;
     let listError = false;
-    if (listForTrade) {
+    // A book already in the library but not marked as an owned copy can't be listed.
+    const notOwned = listForTrade && !entry.ownsCopy;
+    if (listForTrade && !notOwned) {
       try {
         await bookService.createListing({
           catalogId: entry.bookCatalogId,
@@ -250,7 +254,7 @@ export const AddBook = () => {
         listError = true;
       }
     }
-    setCompleted({ entry, listed, listError });
+    setCompleted({ entry, listed, listError, notOwned });
     setStep('success');
   };
 
@@ -610,6 +614,11 @@ export const AddBook = () => {
                 ? 'A copy is now listed for trade.'
                 : 'It is on your shelf only — it is not listed for trade.'}
             </p>
+            {completed.notOwned && (
+              <p className="mb-6 rounded-[8px] border-0 border-l-4 border-solid border-[#c33] bg-[#fdecea] p-3 text-[0.9rem] text-[#666]">
+                This book is in your library as a copy you don't own, so it wasn't listed. Check "I own a copy" on the book's page to list it.
+              </p>
+            )}
             {completed.listError && (
               // Matches the original look: `.success-card p` out-specifies `.form-error`, so this error renders grey with a 1.5rem bottom margin.
               <p className="mb-6 rounded-[8px] border-0 border-l-4 border-solid border-[#c33] bg-[#fdecea] p-3 text-[0.9rem] text-[#666]">

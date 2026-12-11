@@ -6,6 +6,7 @@ import { BookListings } from '../components/BookListings';
 import { BookReviews } from '../components/BookReviews';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { useBookDetails } from '../hooks/useBookDetails';
+import { useOwnsCopy } from '../hooks/useOwnsCopy';
 import { bookService } from '../services/bookService';
 import type { ShelfStatus } from '../types/book';
 import { formatRating } from '../utils/rating';
@@ -29,6 +30,8 @@ const tabActive = `${tabBase} border-b-qc-accent text-qc-accent`;
 export const Book = () => {
   const { catalogId = '' } = useParams();
   const { book, loading, error, refresh, setBook } = useBookDetails(catalogId);
+  const inLibrary = book?.myShelfStatus != null;
+  const copy = useOwnsCopy(book?.catalogId, inLibrary);
   const [tab, setTab] = useState<Tab>('listings');
   const [shelfError, setShelfError] = useState('');
   const [shelfSaving, setShelfSaving] = useState(false);
@@ -112,6 +115,19 @@ export const Book = () => {
                   </label>
                   {shelfError && <p className={bookError} role="alert">{shelfError}</p>}
 
+                  {copy.ownsCopy !== null && (
+                    <label className="mb-4 flex cursor-pointer items-center gap-2 text-[0.9rem] font-semibold text-[#444]">
+                      <input
+                        type="checkbox"
+                        checked={copy.ownsCopy}
+                        disabled={copy.saving}
+                        onChange={(e) => void copy.setOwnsCopy(e.target.checked)}
+                      />
+                      I own a copy
+                    </label>
+                  )}
+                  {copy.error && <p className={bookError} role="alert">{copy.error}</p>}
+
                   <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
                     <div><dt className={factTerm}>Genres</dt><dd className={factValue}>{book.genres.length ? book.genres.join(', ') : 'Not specified'}</dd></div>
                     <div><dt className={factTerm}>Publisher</dt><dd className={factValue}>{book.publisher || 'Not specified'}</dd></div>
@@ -158,7 +174,8 @@ export const Book = () => {
                   <BookListings
                     catalogId={book.catalogId}
                     listings={book.listings}
-                    inLibrary={book.myShelfStatus !== null}
+                    inLibrary={inLibrary}
+                    ownsCopy={copy.ownsCopy}
                     onListed={refresh}
                   />
                 </div>

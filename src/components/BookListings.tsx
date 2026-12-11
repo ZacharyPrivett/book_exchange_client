@@ -30,11 +30,13 @@ interface BookListingsProps {
   listings: BookListing[];
   /** Only books in the caller's library can be listed for trade. */
   inLibrary: boolean;
+  /** Listing also requires owning a copy; null while that's still unknown. */
+  ownsCopy: boolean | null;
   onListed: () => void;
 }
 
 /** Copies of this book people are trading or giving away, plus a form to list one of your own. */
-export const BookListings = ({ catalogId, listings, inLibrary, onListed }: BookListingsProps) => {
+export const BookListings = ({ catalogId, listings, inLibrary, ownsCopy, onListed }: BookListingsProps) => {
   const { conditions, error: conditionsError } = useConditions();
   const [showForm, setShowForm] = useState(false);
   const [conditionChoice, setConditionChoice] = useState('');
@@ -43,6 +45,7 @@ export const BookListings = ({ catalogId, listings, inLibrary, onListed }: BookL
   const [error, setError] = useState('');
 
   const hasOwnListing = listings.some((listing) => listing.isOwner);
+  const canList = inLibrary && ownsCopy === true;
   // Default to the first condition until the user picks one.
   const conditionId = conditionChoice || (conditions.length > 0 ? String(conditions[0].id) : '');
 
@@ -95,7 +98,7 @@ export const BookListings = ({ catalogId, listings, inLibrary, onListed }: BookL
         </ul>
       )}
 
-      {!hasOwnListing && !showForm && inLibrary && (
+      {!hasOwnListing && !showForm && canList && (
         <button type="button" className={btnPrimary} onClick={() => setShowForm(true)}>
           List a copy for trade
         </button>
@@ -105,7 +108,11 @@ export const BookListings = ({ catalogId, listings, inLibrary, onListed }: BookL
         <p className={bookEmpty}>Add this book to your library to list a copy for trade.</p>
       )}
 
-      {showForm && (
+      {!hasOwnListing && inLibrary && ownsCopy === false && (
+        <p className={bookEmpty}>Check "I own a copy" above to list this book for trade.</p>
+      )}
+
+      {showForm && canList && (
         <form className={bookForm} onSubmit={(e) => void handleSubmit(e)}>
           <label className={bookField}>
             <span>Condition</span>

@@ -4,7 +4,9 @@ import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { useConditions } from '../hooks/useConditions';
 import { useListingDetails } from '../hooks/useListingDetails';
+import { useTradeChat } from '../hooks/useTradeChat';
 import { bookService } from '../services/bookService';
+import { getApiErrorMessage } from '../utils/trade';
 import { getListingStatusMeta, isListingEditable } from '../utils/listingStatus';
 import { bookError, bookField } from '../styles/bookClasses';
 import { sanitizeDescriptionHtml } from '../utils/sanitizeHtml';
@@ -40,6 +42,22 @@ export const ListingDetailsPage = () => {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [removing, setRemoving] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [requestError, setRequestError] = useState('');
+  const { requestTrade } = useTradeChat();
+
+  const handleRequestTrade = async () => {
+    if (!listing) return;
+    setRequesting(true);
+    setRequestError('');
+    try {
+      await requestTrade(listing.id);
+    } catch (err) {
+      setRequestError(getApiErrorMessage(err, 'Could not start a trade. Please try again.'));
+    } finally {
+      setRequesting(false);
+    }
+  };
 
   const startEditing = () => {
     if (!listing) return;
@@ -134,10 +152,18 @@ export const ListingDetailsPage = () => {
                 <div className="mb-6 flex flex-wrap items-center gap-3">
                   {!listing.isOwner && (
                     <>
-                      <button type="button" className={actionButton} disabled>
-                        Request trade
+                      <button
+                        type="button"
+                        className={actionButton}
+                        onClick={() => void handleRequestTrade()}
+                        disabled={requesting || listing.status !== 'Available'}
+                      >
+                        {requesting ? 'Opening...' : 'Request trade'}
                       </button>
-                      <span className={ownerHint}>Trade requests are coming soon.</span>
+                      {listing.status !== 'Available' && (
+                        <span className={ownerHint}>This book isn't available for trade right now.</span>
+                      )}
+                      {requestError && <span className={bookError} role="alert">{requestError}</span>}
                     </>
                   )}
                 </div>

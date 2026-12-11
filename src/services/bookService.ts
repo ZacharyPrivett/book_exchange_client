@@ -94,6 +94,12 @@ export const bookService = {
     await api.delete(`/catalog/${catalogId}/library`);
   },
 
+  /** Sets whether the caller holds a copy of a book in their library (e.g. false for one received in a trade). */
+  setOwnsCopy: async (catalogId: number, ownsCopy: boolean): Promise<LibraryEntry> => {
+    const response = await api.patch<LibraryEntry>(`/catalog/${catalogId}/library`, { ownsCopy });
+    return response.data;
+  },
+
   getReviews: async (catalogId: number): Promise<Review[]> => {
     const response = await api.get<Review[]>(`/catalog/${catalogId}/reviews`);
     return response.data;

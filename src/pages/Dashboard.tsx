@@ -35,6 +35,21 @@ export const Dashboard = () => {
   const [listings, setListings] = useState<ListingSummary[]>([]);
   const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState('');
+  const [copyUpdatingId, setCopyUpdatingId] = useState<number | null>(null);
+  const [copyError, setCopyError] = useState('');
+
+  const handleOwnsCopyChange = async (entry: LibraryEntry, ownsCopy: boolean) => {
+    setCopyUpdatingId(entry.bookCatalogId);
+    setCopyError('');
+    try {
+      const updated = await bookService.setOwnsCopy(entry.bookCatalogId, ownsCopy);
+      setLibrary((current) => current.map((e) => (e.id === updated.id ? updated : e)));
+    } catch {
+      setCopyError(`Could not update "${entry.title}". Please try again.`);
+    } finally {
+      setCopyUpdatingId(null);
+    }
+  };
 
   useEffect(() => {
     bookService
@@ -135,28 +150,42 @@ export const Dashboard = () => {
             </div>
           )}
           {!libraryLoading && !libraryError && library.length > 0 && (
+            <>
+            {copyError && <p className="mb-4 text-[#b42318]" role="alert">{copyError}</p>}
             <div className={libraryGrid}>
               {library.map((entry) => (
-                <Link key={entry.id} className={libraryCard} to={`/book/${entry.bookCatalogId}`}>
-                  <div className={libraryCover}>
-                    {entry.coverImageUrl ? (
-                      <img src={entry.coverImageUrl} alt={`Cover of ${entry.title}`} />
-                    ) : (
-                      <span>📖</span>
-                    )}
-                  </div>
-                  <div className={libraryCardContent}>
-                    <h3 className={libraryCardTitle}>{entry.title}</h3>
-                    <p className={libraryAuthors}>
-                      {entry.authors.length > 0 ? entry.authors.join(', ') : 'Unknown author'}
-                    </p>
-                    <div className={libraryCardFooter}>
-                      <span className={listingStatus}>{getShelfStatusLabel(entry.status)}</span>
+                <div key={entry.id} className="flex flex-col gap-2">
+                  <Link className={libraryCard} to={`/book/${entry.bookCatalogId}`}>
+                    <div className={libraryCover}>
+                      {entry.coverImageUrl ? (
+                        <img src={entry.coverImageUrl} alt={`Cover of ${entry.title}`} />
+                      ) : (
+                        <span>📖</span>
+                      )}
                     </div>
-                  </div>
-                </Link>
+                    <div className={libraryCardContent}>
+                      <h3 className={libraryCardTitle}>{entry.title}</h3>
+                      <p className={libraryAuthors}>
+                        {entry.authors.length > 0 ? entry.authors.join(', ') : 'Unknown author'}
+                      </p>
+                      <div className={libraryCardFooter}>
+                        <span className={listingStatus}>{getShelfStatusLabel(entry.status)}</span>
+                      </div>
+                    </div>
+                  </Link>
+                  <label className="flex cursor-pointer items-center gap-2 px-1 text-[0.85rem] text-[#555]">
+                    <input
+                      type="checkbox"
+                      checked={entry.ownsCopy}
+                      disabled={copyUpdatingId === entry.bookCatalogId}
+                      onChange={(e) => void handleOwnsCopyChange(entry, e.target.checked)}
+                    />
+                    I own a copy
+                  </label>
+                </div>
               ))}
             </div>
+            </>
           )}
         </section>
 
