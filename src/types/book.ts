@@ -57,6 +57,7 @@ export interface ListingDetails {
   conditionName: string;
   status: string;
   notes: string | null;
+  ownerId: string;
   ownerDisplayName: string;
   createdAt: string;
   /** True when the authenticated caller owns this listing. */
@@ -131,6 +132,7 @@ export interface BookListing {
   id: number;
   conditionName: string;
   notes: string | null;
+  ownerId: string;
   ownerDisplayName: string;
   createdAt: string;
   isOwner: boolean;
@@ -162,6 +164,7 @@ export interface Review {
   /** 0.0-10.0, one decimal place. */
   rating: number;
   reviewText: string | null;
+  reviewerId: string;
   reviewerDisplayName: string;
   createdAt: string;
   updatedAt: string | null;

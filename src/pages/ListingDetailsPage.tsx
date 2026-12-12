@@ -176,7 +176,7 @@ export const ListingDetailsPage = () => {
                   <div><dt className={factTerm}>Published year</dt><dd className={factValue}>{listing.publishedYear ?? 'Not specified'}</dd></div>
                   <div><dt className={factTerm}>Pages</dt><dd className={factValue}>{listing.pageCount ?? 'Not specified'}</dd></div>
                   <div><dt className={factTerm}>Condition</dt><dd className={factValue}><span className="inline-block rounded-full bg-qc-accent-shadow px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold text-qc-accent">{listing.conditionName}</span></dd></div>
-                  <div><dt className={factTerm}>Listed by</dt><dd className={factValue}>{listing.ownerDisplayName}</dd></div>
+                  <div><dt className={factTerm}>Listed by</dt><dd className={factValue}><Link to={`/users/${listing.ownerId}`} className="text-[inherit] hover:underline">{listing.ownerDisplayName}</Link></dd></div>
                   <div><dt className={factTerm}>Listed on</dt><dd className={factValue}>{formatListedDate(listing.createdAt)}</dd></div>
                 </dl>
                 {listing.isOwner && (!isListingEditable(listing.status) || isEditing) && (

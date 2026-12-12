@@ -4,8 +4,11 @@ import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { bookService } from '../services/bookService';
+import { friendService } from '../services/friendService';
 import type { LibraryEntry, ListingSummary } from '../types/book';
+import type { FriendActivity } from '../types/profile';
 import { getShelfStatusLabel } from '../utils/shelfStatus';
+import { parseUtc } from '../utils/trade';
 
 const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)]';
 const sectionTitle = 'm-0 text-[1.5rem] text-[#333]';
@@ -26,6 +29,20 @@ const listingStatus = 'font-semibold text-[#4b8f5a]';
 const libraryMessage = 'p-8 text-center text-[#777]';
 const errorMessage = 'p-8 text-center text-[#b42318]';
 
+const describeFriendActivity = (activity: FriendActivity): { icon: string; phrase: string } => {
+  const title = `"${activity.bookTitle}"`;
+  switch (activity.type) {
+    case 'Listing':
+      return { icon: '📖', phrase: `listed ${title} for exchange` };
+    case 'Review':
+      return { icon: '⭐', phrase: `reviewed ${title}` };
+    case 'Trade':
+      return { icon: '🔄', phrase: `received ${title} in a trade` };
+    default:
+      return { icon: '📚', phrase: `added ${title} to their library` };
+  }
+};
+
 export const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -35,6 +52,9 @@ export const Dashboard = () => {
   const [listings, setListings] = useState<ListingSummary[]>([]);
   const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState('');
+  const [friendActivity, setFriendActivity] = useState<FriendActivity[]>([]);
+  const [friendActivityLoading, setFriendActivityLoading] = useState(true);
+  const [friendActivityError, setFriendActivityError] = useState('');
   const [copyUpdatingId, setCopyUpdatingId] = useState<number | null>(null);
   const [copyError, setCopyError] = useState('');
 
@@ -63,6 +83,12 @@ export const Dashboard = () => {
       .then(setListings)
       .catch(() => setListingsError('Could not load your listings. Please try again later.'))
       .finally(() => setListingsLoading(false));
+
+    friendService
+      .getFriendActivity()
+      .then(setFriendActivity)
+      .catch(() => setFriendActivityError('Could not load friend activity. Please try again later.'))
+      .finally(() => setFriendActivityLoading(false));
   }, []);
 
   const stats = [
@@ -71,14 +97,6 @@ export const Dashboard = () => {
     { icon: '🔄', label: 'Exchanges Made', value: 8 },
     { icon: '👥', label: 'Active Connections', value: 24 },
     { icon: '⭐', label: 'Rating', value: '4.8' },
-  ];
-
-  // Sample recent activity - would come from your API
-  const recentActivity = [
-    { icon: '✅', text: 'Successfully exchanged "The Great Gatsby"', time: '2 hours ago' },
-    { icon: '📖', text: 'Listed "To Kill a Mockingbird" for exchange', time: '5 hours ago' },
-    { icon: '💬', text: 'Received a message about "1984"', time: '1 day ago' },
-    { icon: '🔔', text: 'New match found for your wishlist', time: '2 days ago' },
   ];
 
   return (
@@ -116,7 +134,7 @@ export const Dashboard = () => {
               <span className="text-[1.2rem]">🔍</span>
               Browse Books
             </button>
-            <button className={actionButton}>
+            <button className={actionButton} onClick={() => navigate('/messages')}>
               <span className="text-[1.2rem]">💬</span>
               Messages
             </button>
@@ -233,24 +251,36 @@ export const Dashboard = () => {
         </section>
 
         <section className={panel}>
-          <h2 className={`${sectionTitle} mb-6`}>Recent Activity</h2>
-          {recentActivity.length > 0 ? (
+          <h2 className={`${sectionTitle} mb-6`}>Friend Activity</h2>
+          {friendActivityLoading && <p className={libraryMessage}>Loading friend activity...</p>}
+          {!friendActivityLoading && friendActivityError && <p className={errorMessage}>{friendActivityError}</p>}
+          {!friendActivityLoading && !friendActivityError && friendActivity.length === 0 && (
+            <p className="p-8 text-center text-[#999]">No recent activity from your friends yet.</p>
+          )}
+          {!friendActivityLoading && !friendActivityError && friendActivity.length > 0 && (
             <ul className="m-0 list-none p-0">
-              {recentActivity.map((activity, index) => (
-                <li
-                  key={index}
-                  className="flex items-center gap-4 border-b border-[#eee] p-4 last:border-b-0 [transition:background_0.2s] hover:bg-[#f9f9f9]"
-                >
-                  <span className="shrink-0 text-[1.5rem]">{activity.icon}</span>
-                  <div className="flex-1">
-                    <p className="m-0 mb-1 text-[0.95rem] text-[#333]">{activity.text}</p>
-                    <p className="m-0 text-[0.85rem] text-[#999]">{activity.time}</p>
-                  </div>
-                </li>
-              ))}
+              {friendActivity.map((activity, index) => {
+                const { icon, phrase } = describeFriendActivity(activity);
+                return (
+                  <li
+                    key={`${activity.type}-${activity.userId}-${activity.bookCatalogId}-${index}`}
+                    className="flex items-center gap-4 border-b border-[#eee] p-4 last:border-b-0 [transition:background_0.2s] hover:bg-[#f9f9f9]"
+                  >
+                    <span className="shrink-0 text-[1.5rem]">{icon}</span>
+                    <div className="flex-1">
+                      <p className="m-0 mb-1 text-[0.95rem] text-[#333]">
+                        <Link to={`/users/${activity.userId}`} className="font-semibold text-qc-navy no-underline hover:underline">
+                          {activity.displayName}
+                        </Link>{' '}
+                        {phrase}
+                      </p>
+                      {activity.detail && <p className="m-0 mb-1 text-[0.85rem] text-[#666]">{activity.detail}</p>}
+                      <p className="m-0 text-[0.85rem] text-[#999]">{parseUtc(activity.occurredAt).toLocaleString()}</p>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
-          ) : (
-            <p className="p-8 text-center text-[#999]">No recent activity</p>
           )}
         </section>
       </div>

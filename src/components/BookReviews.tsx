@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { bookService } from '../services/bookService';
 import type { Review } from '../types/book';
 import { formatRating } from '../utils/rating';
@@ -187,7 +188,11 @@ export const BookReviews = ({ catalogId, onChanged }: BookReviewsProps) => {
         {reviews.map((review) => (
           <li key={review.id} className="rounded-[10px] bg-[#f0f2ff] px-5 py-4">
             <div className="flex items-center gap-1">
-              <strong>{review.reviewerDisplayName}</strong>
+              <strong>
+                <Link to={`/users/${review.reviewerId}`} className="text-[inherit] hover:underline">
+                  {review.reviewerDisplayName}
+                </Link>
+              </strong>
               {review.isOwner && <span className={bookYouBadge}>You</span>}
               <span className="ml-auto font-bold text-[#b7791f]">★ {formatRating(review.rating)}</span>
             </div>

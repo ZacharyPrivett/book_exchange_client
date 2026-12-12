@@ -85,7 +85,11 @@ export const BookListings = ({ catalogId, listings, inLibrary, ownsCopy, onListe
                 <span className="inline-block rounded-full bg-qc-accent-shadow px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold text-qc-accent">
                   {listing.conditionName}
                 </span>{' '}
-                <strong>{listing.ownerDisplayName}</strong>
+                <strong>
+                  <Link to={`/users/${listing.ownerId}`} className="text-[inherit] hover:underline">
+                    {listing.ownerDisplayName}
+                  </Link>
+                </strong>
                 {listing.isOwner && <span className={bookYouBadge}>You</span>}
                 <p className={bookMeta}>Listed {formatDate(listing.createdAt)}</p>
                 {listing.notes && <p className={bookNotes}>{listing.notes}</p>}

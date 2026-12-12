@@ -60,6 +60,9 @@ const Navbar = () => {
               <li><Link to="/dashboard" className={navLink}>Dashboard</Link></li>
               <li><Link to="/books" className={navLink}>Books</Link></li>
               <li><a href="#exchange" className={navLink}>Exchange</a></li>
+              <li><Link to="/users" className={navLink}>Members</Link></li>
+              <li><Link to="/friends" className={navLink}>Friends</Link></li>
+              <li><Link to="/messages" className={navLink}>Messages</Link></li>
             </>
           )}
         </ul>

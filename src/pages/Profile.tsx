@@ -5,7 +5,7 @@ import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { useAuth } from '../contexts/AuthContext';
 import { profileService } from '../services/profileService';
-import type { UserProfile } from '../types/profile';
+import type { MessagePermission, ProfileVisibility, UserPrivacySettings, UserProfile } from '../types/profile';
 import { bookError, bookField, bookFieldControl, bookForm, bookFormActions, btnPrimary, btnSecondary } from '../styles/bookClasses';
 
 const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
@@ -24,6 +24,25 @@ interface ProfileForm {
 }
 
 type RequiredField = 'firstName' | 'lastName' | 'displayName';
+
+const visibilityOptions: { value: ProfileVisibility; label: string }[] = [
+  { value: 'Everyone', label: 'Everyone' },
+  { value: 'Friends', label: 'Friends only' },
+  { value: 'OnlyMe', label: 'Only me' },
+];
+
+const messagePermissionOptions: { value: MessagePermission; label: string }[] = [
+  { value: 'Friends', label: 'Friends only' },
+  { value: 'Everyone', label: 'Everyone' },
+  { value: 'Nobody', label: 'Nobody' },
+];
+
+const privacyFields: { key: 'libraryVisibility' | 'listingsVisibility' | 'reviewsVisibility' | 'friendsVisibility'; label: string }[] = [
+  { key: 'libraryVisibility', label: 'Library' },
+  { key: 'listingsVisibility', label: 'Listings' },
+  { key: 'reviewsVisibility', label: 'Reviews' },
+  { key: 'friendsVisibility', label: 'Friends list' },
+];
 
 const toForm = (profile: UserProfile): ProfileForm => ({
   firstName: profile.firstName,
@@ -44,6 +63,42 @@ export const Profile = () => {
   const [saveError, setSaveError] = useState('');
   const [saveSuccess, setSaveSuccess] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<RequiredField, string>>>({});
+  const [privacy, setPrivacy] = useState<UserPrivacySettings | null>(null);
+  const [privacyLoadError, setPrivacyLoadError] = useState('');
+  const [privacySaving, setPrivacySaving] = useState(false);
+  const [privacyError, setPrivacyError] = useState('');
+  const [privacySuccess, setPrivacySuccess] = useState('');
+
+  useEffect(() => {
+    profileService
+      .getPrivacySettings()
+      .then(setPrivacy)
+      .catch(() => setPrivacyLoadError('Could not load your privacy settings.'));
+  }, []);
+
+  const handlePrivacyChange = (key: keyof UserPrivacySettings) => (event: ChangeEvent<HTMLSelectElement>) => {
+    setPrivacy((current) =>
+      current ? { ...current, [key]: event.target.value as UserPrivacySettings[keyof UserPrivacySettings] } : current,
+    );
+    setPrivacySuccess('');
+  };
+
+  const handlePrivacySubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!privacy) return;
+
+    setPrivacySaving(true);
+    setPrivacyError('');
+    setPrivacySuccess('');
+    try {
+      setPrivacy(await profileService.updatePrivacySettings(privacy));
+      setPrivacySuccess('Privacy settings saved.');
+    } catch {
+      setPrivacyError('Could not save your privacy settings. Please try again.');
+    } finally {
+      setPrivacySaving(false);
+    }
+  };
 
   useEffect(() => {
     profileService
@@ -175,6 +230,56 @@ export const Profile = () => {
                   }}
                 >
                   Reset
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <section className={`${panel} mt-8`}>
+          <h2 className={sectionTitle}>Privacy</h2>
+          <p className="mb-6 text-[#666]">Choose who can see each section of your profile and who can message you.</p>
+          {!privacy && !privacyLoadError && <p className="text-[#777]">Loading privacy settings...</p>}
+          {privacyLoadError && <p className={bookError}>{privacyLoadError}</p>}
+
+          {privacy && (
+            <form className={bookForm} onSubmit={handlePrivacySubmit}>
+              {privacyFields.map(({ key, label }) => (
+                <div key={key} className={bookField}>
+                  <label htmlFor={`privacy-${key}`}>{label}</label>
+                  <select
+                    id={`privacy-${key}`}
+                    className={bookFieldControl}
+                    value={privacy[key]}
+                    onChange={handlePrivacyChange(key)}
+                  >
+                    {visibilityOptions.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+
+              <div className={bookField}>
+                <label htmlFor="privacy-messagePermission">Who can message you</label>
+                <select
+                  id="privacy-messagePermission"
+                  className={bookFieldControl}
+                  value={privacy.messagePermission}
+                  onChange={handlePrivacyChange('messagePermission')}
+                >
+                  {messagePermissionOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              {privacyError && <p className={bookError} role="alert">{privacyError}</p>}
+              {privacySuccess && <p className={successText} role="status">{privacySuccess}</p>}
+
+              <div className={bookFormActions}>
+                <button type="submit" className={btnPrimary} disabled={privacySaving}>
+                  {privacySaving ? 'Saving...' : 'Save privacy settings'}
                 </button>
               </div>
             </form>
