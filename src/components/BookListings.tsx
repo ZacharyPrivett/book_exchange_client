@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useConditions } from '../hooks/useConditions';
 import { bookService } from '../services/bookService';
 import type { BookListing } from '../types/book';
+import { backState } from '../utils/navigation';
 import {
   bookEmpty,
   bookError,
@@ -72,40 +73,12 @@ export const BookListings = ({ catalogId, listings, inLibrary, ownsCopy, onListe
 
   return (
     <div>
-      {listings.length === 0 ? (
-        <p className={bookEmpty}>Nobody is trading or giving away this book right now.</p>
-      ) : (
-        <ul className={bookStackList}>
-          {listings.map((listing) => (
-            <li
-              key={listing.id}
-              className="flex items-center justify-between gap-4 rounded-[10px] bg-[#f0f2ff] px-5 py-4 max-md:flex-col max-md:items-start"
-            >
-              <div>
-                <span className="inline-block rounded-full bg-qc-accent-shadow px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold text-qc-accent">
-                  {listing.conditionName}
-                </span>{' '}
-                <strong>
-                  <Link to={`/users/${listing.ownerId}`} className="text-[inherit] hover:underline">
-                    {listing.ownerDisplayName}
-                  </Link>
-                </strong>
-                {listing.isOwner && <span className={bookYouBadge}>You</span>}
-                <p className={bookMeta}>Listed {formatDate(listing.createdAt)}</p>
-                {listing.notes && <p className={bookNotes}>{listing.notes}</p>}
-              </div>
-              <Link className={btnSecondary} to={`/books/${listing.id}`}>
-                View listing
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-
       {!hasOwnListing && !showForm && canList && (
-        <button type="button" className={btnPrimary} onClick={() => setShowForm(true)}>
-          List a copy for trade
-        </button>
+        <div className="mb-5">
+          <button type="button" className={btnPrimary} onClick={() => setShowForm(true)}>
+            List a copy for trade
+          </button>
+        </div>
       )}
 
       {!hasOwnListing && !inLibrary && (
@@ -113,7 +86,7 @@ export const BookListings = ({ catalogId, listings, inLibrary, ownsCopy, onListe
       )}
 
       {!hasOwnListing && inLibrary && ownsCopy === false && (
-        <p className={bookEmpty}>Check "I own a copy" above to list this book for trade.</p>
+        <p className={bookEmpty}>Mark your copy as Owned above to list this book for trade.</p>
       )}
 
       {showForm && canList && (
@@ -159,6 +132,36 @@ export const BookListings = ({ catalogId, listings, inLibrary, ownsCopy, onListe
             </button>
           </div>
         </form>
+      )}
+
+      {listings.length === 0 ? (
+        <p className={bookEmpty}>Nobody is trading or giving away this book right now.</p>
+      ) : (
+        <ul className={bookStackList}>
+          {listings.map((listing) => (
+            <li
+              key={listing.id}
+              className="flex items-center justify-between gap-4 rounded-[10px] bg-[#f0f2ff] px-5 py-4 max-md:flex-col max-md:items-start"
+            >
+              <div>
+                <span className="inline-block rounded-full bg-qc-accent-shadow px-[0.6rem] py-[0.2rem] text-[0.85rem] font-semibold text-qc-accent">
+                  {listing.conditionName}
+                </span>{' '}
+                <strong>
+                  <Link to={`/users/${listing.ownerId}`} className="text-[inherit] hover:underline">
+                    {listing.ownerDisplayName}
+                  </Link>
+                </strong>
+                {listing.isOwner && <span className={bookYouBadge}>You</span>}
+                <p className={bookMeta}>Listed {formatDate(listing.createdAt)}</p>
+                {listing.notes && <p className={bookNotes}>{listing.notes}</p>}
+              </div>
+              <Link className={btnSecondary} to={`/books/${listing.id}`} state={backState(`/book/${catalogId}`, 'Back to book')}>
+                View listing
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

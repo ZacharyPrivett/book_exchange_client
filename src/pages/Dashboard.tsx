@@ -1,60 +1,71 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import Navbar from '../components/Navbar';
+import { OwnsCopyToggle } from '../components/OwnsCopyToggle';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
+import { useChatDock } from '../hooks/useChatDock';
+import { useFriendRequests } from '../hooks/useFriendRequests';
+import { useMessageChat } from '../hooks/useMessageChat';
+import { useMyActivity } from '../hooks/useMyActivity';
+import { useTradeChat } from '../hooks/useTradeChat';
 import { bookService } from '../services/bookService';
 import { friendService } from '../services/friendService';
 import type { LibraryEntry, ListingSummary } from '../types/book';
-import type { FriendActivity } from '../types/profile';
 import { getShelfStatusLabel } from '../utils/shelfStatus';
-import { parseUtc } from '../utils/trade';
+import { getBorrowedBooks, isActiveTrade } from '../utils/trade';
+import { backState } from '../utils/navigation';
 
-const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)]';
+const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
+const sidebarPanel = 'rounded-[12px] bg-white p-6 shadow-[0_4px_6px_rgba(0,0,0,0.1)]';
 const sectionTitle = 'm-0 text-[1.5rem] text-[#333]';
-const actionButton =
-  'flex items-center justify-center gap-2 rounded-[8px] border-none bg-qc-dusk px-6 py-4 font-semibold text-white cursor-pointer [transition:all_0.3s] hover:-translate-y-[2px] hover:shadow-[0_4px_12px_var(--qc-accent-shadow)]';
+const headerPrimary =
+  'cursor-pointer rounded-[8px] border-0 bg-qc-gold px-[1.1rem] py-[0.65rem] font-semibold text-qc-navy [font-family:inherit] [transition:translate_0.2s] hover:-translate-y-[2px] hover:bg-[#ffbb57]';
+const headerSecondary =
+  'cursor-pointer rounded-[8px] border-[1.5px] border-solid border-white/60 bg-white/15 px-[1.1rem] py-[0.65rem] font-semibold text-white [font-family:inherit] [transition:translate_0.2s] hover:-translate-y-[2px] hover:bg-white/25';
+const attentionRow =
+  'flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-0 py-2 text-left text-[1rem] font-semibold text-[#5c4300] no-underline [font-family:inherit] hover:text-qc-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-qc-accent';
+const attentionCount =
+  'min-w-6 rounded-full bg-qc-accent px-2 py-[0.05rem] text-center text-[0.8rem] font-bold text-white';
+const statRow =
+  'flex items-baseline justify-between px-[1.35rem] py-3 text-white no-underline [transition:background_0.2s] hover:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white';
 const libraryAction =
   'cursor-pointer whitespace-nowrap rounded-[8px] border-none bg-qc-accent px-4 py-[0.7rem] font-semibold text-white hover:bg-[var(--qc-accent-dark)]';
-const libraryGrid = 'grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4';
+const libraryGrid = 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4';
 const libraryCard =
-  'flex min-h-[150px] overflow-hidden rounded-[10px] border border-[#eee] bg-[#fff] no-underline [transition:translate_0.2s,box-shadow_0.2s] hover:-translate-y-[4px] hover:shadow-[0_6px_12px_rgba(0,0,0,0.15)] focus-visible:-translate-y-[4px] focus-visible:shadow-[0_6px_12px_rgba(0,0,0,0.15)] focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-qc-accent';
+  'relative flex h-[160px] overflow-hidden rounded-[10px] border border-[#eee] bg-[#fff] no-underline [transition:translate_0.2s,box-shadow_0.2s] hover:-translate-y-[4px] hover:shadow-[0_6px_12px_rgba(0,0,0,0.15)] focus-visible:-translate-y-[4px] focus-visible:shadow-[0_6px_12px_rgba(0,0,0,0.15)] focus-visible:outline-[3px] focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-qc-accent';
 const libraryCover =
-  'flex w-[92px] shrink-0 items-center justify-center bg-[#f0f2ff] text-[2rem] text-qc-accent [&_img]:h-full [&_img]:w-full [&_img]:object-cover';
+  'relative flex w-[92px] shrink-0 items-center justify-center overflow-hidden bg-[#f0f2ff] text-[2rem] text-qc-accent [&_img]:absolute [&_img]:inset-0 [&_img]:h-full [&_img]:w-full [&_img]:object-cover';
 const libraryCardContent = 'flex min-w-0 flex-1 flex-col p-4';
-const libraryCardTitle = 'm-0 mb-[0.4rem] truncate text-[1rem] text-[#333]';
-const libraryAuthors = 'text-[0.9rem] text-[#666]';
-const libraryCardFooter = 'mt-auto flex justify-between gap-2 pt-4 text-[0.8rem] text-[#777]';
+const borrowedRibbon =
+  'absolute inset-x-0 bottom-0 z-[1] bg-[rgba(43,108,176,0.92)] py-[2px] text-center text-[0.7rem] font-bold tracking-[0.5px] text-white uppercase';
+const borrowedPill =
+  'inline-block whitespace-nowrap rounded-full border-[1.5px] border-solid border-[#9cc7ee] bg-[#e6f0fa] px-[0.7rem] py-[0.2rem] text-[0.78rem] font-bold text-[#2b6cb0]';
+const libraryCardTitle = 'm-0 mb-[0.3rem] line-clamp-2 text-[1rem] leading-[1.3] text-[#333]';
+const libraryAuthors = 'm-0 line-clamp-1 text-[0.9rem] text-[#666]';
+const libraryCardFooter = 'mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-2 text-[0.8rem] text-[#777]';
 const listingStatus = 'font-semibold text-[#4b8f5a]';
 const libraryMessage = 'p-8 text-center text-[#777]';
 const errorMessage = 'p-8 text-center text-[#b42318]';
-
-const describeFriendActivity = (activity: FriendActivity): { icon: string; phrase: string } => {
-  const title = `"${activity.bookTitle}"`;
-  switch (activity.type) {
-    case 'Listing':
-      return { icon: '📖', phrase: `listed ${title} for exchange` };
-    case 'Review':
-      return { icon: '⭐', phrase: `reviewed ${title}` };
-    case 'Trade':
-      return { icon: '🔄', phrase: `received ${title} in a trade` };
-    default:
-      return { icon: '📚', phrase: `added ${title} to their library` };
-  }
-};
+const dashboardState = backState('/dashboard', 'Back to dashboard');
+const activityLink =
+  'cursor-pointer border-0 bg-transparent p-0 text-left text-[inherit] [font-family:inherit] hover:underline';
 
 export const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { openLauncher } = useChatDock();
+  const tradeChat = useTradeChat();
+  const messageChat = useMessageChat();
+  const [friendCount, setFriendCount] = useState<number | null>(null);
+  const { incoming, friendsVersion } = useFriendRequests();
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
   const [libraryLoading, setLibraryLoading] = useState(true);
   const [libraryError, setLibraryError] = useState('');
   const [listings, setListings] = useState<ListingSummary[]>([]);
   const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState('');
-  const [friendActivity, setFriendActivity] = useState<FriendActivity[]>([]);
-  const [friendActivityLoading, setFriendActivityLoading] = useState(true);
-  const [friendActivityError, setFriendActivityError] = useState('');
+  const { items: activity, loading: activityLoading, error: activityError } = useMyActivity();
   const [copyUpdatingId, setCopyUpdatingId] = useState<number | null>(null);
   const [copyError, setCopyError] = useState('');
 
@@ -83,69 +94,73 @@ export const Dashboard = () => {
       .then(setListings)
       .catch(() => setListingsError('Could not load your listings. Please try again later.'))
       .finally(() => setListingsLoading(false));
-
-    friendService
-      .getFriendActivity()
-      .then(setFriendActivity)
-      .catch(() => setFriendActivityError('Could not load friend activity. Please try again later.'))
-      .finally(() => setFriendActivityLoading(false));
   }, []);
 
+  useEffect(() => {
+    friendService
+      .getFriends()
+      .then((friends) => setFriendCount(friends.length))
+      .catch(() => undefined);
+  }, [friendsVersion]);
+
+  const tradesReady = tradeChat.trades.length > 0 || tradeChat.connectionStatus === 'connected';
+  const myId = user?.userId ?? '';
+  const borrowed = useMemo(() => getBorrowedBooks(tradeChat.trades, myId), [tradeChat.trades, myId]);
+  const borrowedByBook = useMemo(() => new Map(borrowed.map((book) => [book.bookCatalogId, book])), [borrowed]);
+  const pendingRequests = tradeChat.trades.filter((t) => t.status === 'Requested' && t.ownerId === myId).length;
+  const unreadMessages = messageChat.totalUnread + tradeChat.totalUnread;
+  const friendRequestCount = incoming.length;
+
+  const attentionItems = [
+    { label: 'Friend requests', count: friendRequestCount, href: '/friends' },
+    { label: 'Trade requests', count: pendingRequests, href: '/trades' },
+    {
+      label: 'Unread messages',
+      count: unreadMessages,
+      onClick: () => openLauncher(messageChat.totalUnread > 0 ? 'messages' : 'trades'),
+    },
+  ].filter((item) => item.count > 0) as { label: string; count: number; href?: string; onClick?: () => void }[];
+
   const stats = [
-    { icon: '📚', label: 'Books in Library', value: library.length },
-    { icon: '📖', label: 'Books Listed', value: listings.length },
-    { icon: '🔄', label: 'Exchanges Made', value: 8 },
-    { icon: '👥', label: 'Active Connections', value: 24 },
-    { icon: '⭐', label: 'Rating', value: '4.8' },
+    { label: 'Books in library', value: libraryLoading || libraryError ? '–' : library.length, href: '#library' },
+    { label: 'Books listed', value: listingsLoading || listingsError ? '–' : listings.length, href: '#listings' },
+    {
+      label: 'Active trades',
+      value: tradesReady ? tradeChat.trades.filter(isActiveTrade).length : '–',
+      href: '/trades',
+    },
+    {
+      label: 'Completed trades',
+      value: tradesReady ? tradeChat.trades.filter((t) => t.status === 'Complete').length : '–',
+      href: '/trades',
+    },
+    { label: 'Friends', value: friendCount ?? '–', href: '/friends' },
   ];
 
   return (
     <div className="relative min-h-screen bg-qc-hero bg-cover bg-center bg-no-repeat bg-fixed max-md:bg-scroll">
       <Navbar />
       <div className="mx-auto max-w-[1200px] p-8 max-md:p-4">
-        <section className={`${panel} mb-8`}>
-          <h1 className="m-0 mb-2 text-[2rem] text-[#333] max-md:text-[1.5rem]">
-            Welcome back, {user?.displayName || 'Book Trader'}! 👋
-          </h1>
-          <p className="text-[1.1rem] text-[#666]">Ready to trade some books today?</p>
-        </section>
-
-        <section className="mb-8 grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-6 max-md:grid-cols-1">
-          {stats.map((stat, index) => (
-            <div
-              key={index}
-              className="rounded-[12px] bg-white p-6 shadow-[0_4px_6px_rgba(0,0,0,0.1)] [transition:translate_0.2s] hover:-translate-y-[4px] hover:shadow-[0_6px_12px_rgba(0,0,0,0.15)]"
-            >
-              <div className="mb-2 text-[2.5rem]">{stat.icon}</div>
-              <h3 className="m-0 mb-2 text-[0.9rem] tracking-[0.5px] text-[#666] uppercase">{stat.label}</h3>
-              <p className="m-0 text-[2rem] font-bold text-qc-accent">{stat.value}</p>
-            </div>
-          ))}
-        </section>
-
-        <section className={`${panel} mb-8`}>
-          <h2 className={`${sectionTitle} mb-6`}>Quick Actions</h2>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4 max-md:grid-cols-1">
-            <button className={actionButton} onClick={() => navigate('/books/add')}>
-              <span className="text-[1.2rem]">➕</span>
+        <header className="mb-6 flex items-start justify-between gap-4 max-md:flex-col">
+          <div>
+            <h1 className="m-0 mb-2 text-[2.5rem] leading-[1.15] text-white max-md:text-[1.75rem]">
+              Welcome back, {user?.displayName || 'Book Trader'}!
+            </h1>
+            <p className="m-0 text-[1.1rem] text-white/85">Ready to trade some books today?</p>
+          </div>
+          <div className="flex gap-3">
+            <button type="button" className={headerPrimary} onClick={() => navigate('/books/add')}>
               Add a Book
             </button>
-            <button className={actionButton} onClick={() => navigate('/books')}>
-              <span className="text-[1.2rem]">🔍</span>
-              Browse Books
-            </button>
-            <button className={actionButton} onClick={() => navigate('/messages')}>
-              <span className="text-[1.2rem]">💬</span>
-              Messages
-            </button>
-            <button className={actionButton}>
-              <span className="text-[1.2rem]">⚙️</span>
-              Settings
+            <button type="button" className={headerSecondary} onClick={() => navigate('/listings')}>
+              Find Books
             </button>
           </div>
-        </section>
+        </header>
 
-        <section className={`${panel} mb-8`}>
+        <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-6 max-lg:grid-cols-1">
+          <div className="min-w-0 max-lg:order-2">
+        <section id="library" className={`${panel} mb-6 scroll-mt-24`}>
           <div className="mb-6 flex items-start justify-between gap-4 max-md:flex-col">
             <div>
               <h2 className={`${sectionTitle} mb-[0.35rem]`}>Your Library</h2>
@@ -172,34 +187,51 @@ export const Dashboard = () => {
             {copyError && <p className="mb-4 text-[#b42318]" role="alert">{copyError}</p>}
             <div className={libraryGrid}>
               {library.map((entry) => (
-                <div key={entry.id} className="flex flex-col gap-2">
-                  <Link className={libraryCard} to={`/book/${entry.bookCatalogId}`}>
-                    <div className={libraryCover}>
-                      {entry.coverImageUrl ? (
-                        <img src={entry.coverImageUrl} alt={`Cover of ${entry.title}`} />
-                      ) : (
-                        <span>📖</span>
-                      )}
+                <div
+                  key={entry.id}
+                  className={`${libraryCard} has-[a:focus-visible]:-translate-y-[4px] has-[a:focus-visible]:shadow-[0_6px_12px_rgba(0,0,0,0.15)] has-[a:focus-visible]:outline-[3px] has-[a:focus-visible]:outline-solid has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-qc-accent`}
+                >
+                  <div className={libraryCover}>
+                    {entry.coverImageUrl ? (
+                      <img src={entry.coverImageUrl} alt="" />
+                    ) : (
+                      <span>📖</span>
+                    )}
+                    {borrowedByBook.has(entry.bookCatalogId) && <span className={borrowedRibbon}>Borrowed</span>}
+                  </div>
+                  <div className={libraryCardContent}>
+                    <h3 className={libraryCardTitle}>
+                      <Link
+                        to={`/book/${entry.bookCatalogId}`}
+                        state={dashboardState}
+                        className="text-[#333] no-underline outline-none after:absolute after:inset-0"
+                      >
+                        {entry.title}
+                      </Link>
+                    </h3>
+                    <p className={libraryAuthors}>
+                      {entry.authors.length > 0 ? entry.authors.join(', ') : 'Unknown author'}
+                    </p>
+                    <div className={libraryCardFooter}>
+                      <span className={listingStatus}>{getShelfStatusLabel(entry.status)}</span>
+                      <span className="relative z-[1]">
+                        {borrowedByBook.has(entry.bookCatalogId) && !entry.ownsCopy ? (
+                          <span
+                            className={borrowedPill}
+                            title={`Borrowed from ${borrowedByBook.get(entry.bookCatalogId)?.ownerName}. It goes back when the trade is complete.`}
+                          >
+                            From {borrowedByBook.get(entry.bookCatalogId)?.ownerName}
+                          </span>
+                        ) : (
+                          <OwnsCopyToggle
+                            ownsCopy={entry.ownsCopy}
+                            disabled={copyUpdatingId === entry.bookCatalogId}
+                            onChange={(value) => void handleOwnsCopyChange(entry, value)}
+                          />
+                        )}
+                      </span>
                     </div>
-                    <div className={libraryCardContent}>
-                      <h3 className={libraryCardTitle}>{entry.title}</h3>
-                      <p className={libraryAuthors}>
-                        {entry.authors.length > 0 ? entry.authors.join(', ') : 'Unknown author'}
-                      </p>
-                      <div className={libraryCardFooter}>
-                        <span className={listingStatus}>{getShelfStatusLabel(entry.status)}</span>
-                      </div>
-                    </div>
-                  </Link>
-                  <label className="flex cursor-pointer items-center gap-2 px-1 text-[0.85rem] text-[#555]">
-                    <input
-                      type="checkbox"
-                      checked={entry.ownsCopy}
-                      disabled={copyUpdatingId === entry.bookCatalogId}
-                      onChange={(e) => void handleOwnsCopyChange(entry, e.target.checked)}
-                    />
-                    I own a copy
-                  </label>
+                  </div>
                 </div>
               ))}
             </div>
@@ -207,7 +239,7 @@ export const Dashboard = () => {
           )}
         </section>
 
-        <section className={`${panel} mb-8`}>
+        <section id="listings" className={`${panel} scroll-mt-24`}>
           <div className="mb-6 flex items-start justify-between gap-4 max-md:flex-col">
             <div>
               <h2 className={`${sectionTitle} mb-[0.35rem]`}>Your Listings</h2>
@@ -226,7 +258,7 @@ export const Dashboard = () => {
           {!listingsLoading && !listingsError && listings.length > 0 && (
             <div className={libraryGrid}>
               {listings.map((listing) => (
-                <Link key={listing.id} className={libraryCard} to={`/books/${listing.id}`}>
+                <Link key={listing.id} className={libraryCard} to={`/books/${listing.id}`} state={dashboardState}>
                   <div className={libraryCover}>
                     {listing.coverImageUrl ? (
                       <img src={listing.coverImageUrl} alt={`Cover of ${listing.title}`} />
@@ -249,40 +281,155 @@ export const Dashboard = () => {
             </div>
           )}
         </section>
+          </div>
 
-        <section className={panel}>
-          <h2 className={`${sectionTitle} mb-6`}>Friend Activity</h2>
-          {friendActivityLoading && <p className={libraryMessage}>Loading friend activity...</p>}
-          {!friendActivityLoading && friendActivityError && <p className={errorMessage}>{friendActivityError}</p>}
-          {!friendActivityLoading && !friendActivityError && friendActivity.length === 0 && (
-            <p className="p-8 text-center text-[#999]">No recent activity from your friends yet.</p>
-          )}
-          {!friendActivityLoading && !friendActivityError && friendActivity.length > 0 && (
-            <ul className="m-0 list-none p-0">
-              {friendActivity.map((activity, index) => {
-                const { icon, phrase } = describeFriendActivity(activity);
-                return (
-                  <li
-                    key={`${activity.type}-${activity.userId}-${activity.bookCatalogId}-${index}`}
-                    className="flex items-center gap-4 border-b border-[#eee] p-4 last:border-b-0 [transition:background_0.2s] hover:bg-[#f9f9f9]"
-                  >
-                    <span className="shrink-0 text-[1.5rem]">{icon}</span>
-                    <div className="flex-1">
-                      <p className="m-0 mb-1 text-[0.95rem] text-[#333]">
-                        <Link to={`/users/${activity.userId}`} className="font-semibold text-qc-navy no-underline hover:underline">
-                          {activity.displayName}
-                        </Link>{' '}
-                        {phrase}
-                      </p>
-                      {activity.detail && <p className="m-0 mb-1 text-[0.85rem] text-[#666]">{activity.detail}</p>}
-                      <p className="m-0 text-[0.85rem] text-[#999]">{parseUtc(activity.occurredAt).toLocaleString()}</p>
-                    </div>
+          <aside className="flex min-w-0 flex-col gap-6 max-lg:order-1">
+            {borrowed.length > 0 && (
+              <section
+                aria-labelledby="borrowed-now"
+                className="rounded-[12px] border-0 border-l-[5px] border-solid border-l-[#2b6cb0] bg-[#e6f0fa] px-[1.1rem] py-4 text-[#1e3a5f] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
+              >
+                <h2
+                  id="borrowed-now"
+                  className="m-0 mb-1 text-[0.8rem] font-bold tracking-[0.8px] text-[#2b6cb0] uppercase"
+                >
+                  Borrowed right now
+                </h2>
+                <ul className="m-0 list-none p-0">
+                  {borrowed.map((book) => (
+                    <li
+                      key={`${book.tradeId}-${book.bookCatalogId}`}
+                      className="flex items-center gap-3 border-0 border-t border-solid border-[#2b6cb0]/25 py-3 first:border-t-0"
+                    >
+                      <div className="flex h-16 w-11 shrink-0 items-center justify-center overflow-hidden rounded-[5px] bg-gradient-to-br from-[#9cc7ee] to-[#2b6cb0] text-[1.2rem]">
+                        {book.coverImageUrl ? (
+                          <img src={book.coverImageUrl} alt="" className="block h-full w-full object-cover" />
+                        ) : (
+                          <span aria-hidden="true">📖</span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="m-0 truncate font-semibold">{book.title}</p>
+                        <p className="m-0 text-[0.85rem]">
+                          From <strong>{book.ownerName}</strong>
+                        </p>
+                        <p className="m-0 mt-1 flex flex-wrap items-center gap-2">
+                          <span className="rounded-[6px] bg-[#fff3cd] px-2 py-[0.05rem] text-[0.75rem] font-bold text-[#8a6d00]">
+                            {book.stage === 'ReturnInProgress' ? 'Return in progress' : 'With you'}
+                          </span>
+                          <button
+                            type="button"
+                            className="cursor-pointer border-0 bg-transparent p-0 text-[0.8rem] font-bold text-[#2b6cb0] underline [font-family:inherit]"
+                            onClick={() => tradeChat.openTrade(book.tradeId)}
+                          >
+                            Open trade
+                          </button>
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {attentionItems.length > 0 && (
+              <section
+                aria-labelledby="needs-attention"
+                className="rounded-[12px] border-0 border-l-[5px] border-solid border-l-qc-gold bg-[#fff7e6] px-[1.1rem] py-4 text-[#5c4300] shadow-[0_4px_6px_rgba(0,0,0,0.1)]"
+              >
+                <h2
+                  id="needs-attention"
+                  className="m-0 mb-1 text-[0.8rem] font-bold tracking-[0.8px] text-[#8a6d00] uppercase"
+                >
+                  Needs your attention
+                </h2>
+                <ul className="m-0 list-none p-0">
+                  {attentionItems.map((item) => (
+                    <li key={item.label} className="border-0 border-t border-solid border-qc-gold/35 first:border-t-0">
+                      {item.href ? (
+                        <Link to={item.href} className={attentionRow}>
+                          <span>{item.label}</span>
+                          <span className={attentionCount}>{item.count}</span>
+                        </Link>
+                      ) : (
+                        <button type="button" className={attentionRow} onClick={item.onClick}>
+                          <span>{item.label}</span>
+                          <span className={attentionCount}>{item.count}</span>
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <section
+              aria-labelledby="at-a-glance"
+              className="overflow-hidden rounded-[14px] border border-solid border-white/30 bg-white/15 text-white backdrop-blur-[10px]"
+            >
+              <h2
+                id="at-a-glance"
+                className="m-0 px-[1.35rem] pt-4 pb-1 text-[0.8rem] font-semibold tracking-[0.8px] text-white/85 uppercase"
+              >
+                At a glance
+              </h2>
+              <ul className="m-0 list-none divide-x-0 divide-y divide-solid divide-white/20 p-0">
+                {stats.map((stat) => (
+                  <li key={stat.label}>
+                    {stat.href.startsWith('#') ? (
+                      <a href={stat.href} className={statRow}>
+                        <span>{stat.label}</span>
+                        <span className="text-[1.6rem] leading-none font-bold">{stat.value}</span>
+                      </a>
+                    ) : (
+                      <Link to={stat.href} className={statRow}>
+                        <span>{stat.label}</span>
+                        <span className="text-[1.6rem] leading-none font-bold">{stat.value}</span>
+                      </Link>
+                    )}
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                ))}
+              </ul>
+            </section>
+
+            <section className={sidebarPanel}>
+              <h2 className={`${sectionTitle} mb-4 text-[1.2rem]`}>Your Recent Activity</h2>
+              {activityLoading && <p className="py-4 text-center text-[#777]">Loading your activity...</p>}
+              {!activityLoading && activityError && (
+                <p className="py-4 text-center text-[#b42318]">{activityError}</p>
+              )}
+              {!activityLoading && !activityError && activity.length === 0 && (
+                <p className="py-4 text-center text-[#999]">
+                  Nothing yet. List a book or start a trade and it will show up here.
+                </p>
+              )}
+              {!activityLoading && !activityError && activity.length > 0 && (
+                <ul className="m-0 max-h-[24rem] list-none overflow-y-auto p-0 pr-2">
+                  {activity.map((item) => (
+                    <li key={item.key} className="border-0 border-b border-solid border-[#eee] py-3 first:pt-0 last:border-b-0">
+                      <p className="m-0 mb-1 text-[0.95rem] text-[#333]">
+                        {item.to ? (
+                          <Link to={item.to} state={dashboardState} className="text-[inherit] no-underline hover:underline">
+                            {item.phrase}
+                          </Link>
+                        ) : (
+                          <button
+                            type="button"
+                            className={activityLink}
+                            onClick={() => item.tradeId !== undefined && tradeChat.openTrade(item.tradeId)}
+                          >
+                            {item.phrase}
+                          </button>
+                        )}
+                      </p>
+                      <p className="m-0 text-[0.8rem] text-[#999]">
+                        {new Date(item.when).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </aside>
+        </div>
       </div>
       <SkylinePhotoCredit fixed />
     </div>

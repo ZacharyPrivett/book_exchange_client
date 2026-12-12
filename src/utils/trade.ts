@@ -33,6 +33,48 @@ const STATUS_LABELS: Record<TradeStatus, string> = {
 
 export const getTradeStatusLabel = (status: TradeStatus): string => STATUS_LABELS[status];
 
+export const TRADE_STATUS_CHIP: Record<TradeStatus, string> = {
+  Requested: 'bg-[#fff3cd] text-[#8a6d00]',
+  Accepted: 'bg-[#d9f2e0] text-[#1f6b3a]',
+  Exchanged: 'bg-[#e4e0f7] text-[#4b3a9a]',
+  ReturnInProgress: 'bg-[#e4e0f7] text-[#4b3a9a]',
+  Complete: 'bg-[#e0e0e0] text-[#444]',
+  Declined: 'bg-[#fde2e0] text-[#b42318]',
+  Cancelled: 'bg-[#fde2e0] text-[#b42318]',
+};
+
+const FINISHED_STATUSES: readonly TradeStatus[] = ['Complete', 'Declined', 'Cancelled'];
+
+export const isActiveTrade = (trade: Trade): boolean => !FINISHED_STATUSES.includes(trade.status);
+
+export interface BorrowedBook {
+  tradeId: number;
+  bookCatalogId: number;
+  title: string;
+  coverImageUrl: string | null;
+  /** Who the book belongs to. */
+  ownerName: string;
+  /** Exchanged: the user is reading it. ReturnInProgress: both sides are sending the books back. */
+  stage: 'Exchanged' | 'ReturnInProgress';
+}
+
+// A book is in the user's hands from the moment both sides confirm the exchange until the trade completes.
+export const getBorrowedBooks = (trades: Trade[], userId: string): BorrowedBook[] =>
+  trades.flatMap((trade) =>
+    trade.status === 'Exchanged' || trade.status === 'ReturnInProgress'
+      ? trade.items
+          .filter((item) => item.ownerId !== userId)
+          .map((item) => ({
+            tradeId: trade.id,
+            bookCatalogId: item.bookCatalogId,
+            title: item.title,
+            coverImageUrl: item.coverImageUrl,
+            ownerName: getPartnerName(trade, userId),
+            stage: trade.status as BorrowedBook['stage'],
+          }))
+      : [],
+  );
+
 // The other participant's username, taken from the trade itself.
 export const getPartnerName = (trade: Trade, userId: string): string =>
   trade.requesterId === userId ? trade.ownerName : trade.requesterName;

@@ -36,7 +36,7 @@ export const BrowseBooks = () => {
       <Navbar />
       <div className="mx-auto max-w-[1200px] p-8 max-md:p-4">
         <section className={`${panel} mb-8`}>
-          <h1 className="m-0 mb-2 text-[2rem] text-[#333] max-md:text-[1.5rem]">Browse Books 🔍</h1>
+          <h1 className="m-0 mb-2 text-[2rem] text-[#333] max-md:text-[1.5rem]">Find Books 🔍</h1>
           <p className="text-[1.1rem] text-[#666]">Discover books available for exchange in the Queen City.</p>
           <div className="mt-5 flex gap-3 max-md:flex-col">
             <input

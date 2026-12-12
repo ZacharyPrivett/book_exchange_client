@@ -2,7 +2,7 @@ import type { ShelfStatus } from '../types/book';
 
 export const SHELF_STATUS_OPTIONS: { value: ShelfStatus; label: string }[] = [
   { value: 'WantToRead', label: 'Wants to Read' },
-  { value: 'CurrentlyReading', label: 'Currently Reading' },
+  { value: 'CurrentlyReading', label: 'Reading' },
   { value: 'Read', label: 'Read' },
 ];
 

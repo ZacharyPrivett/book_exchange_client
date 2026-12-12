@@ -2,19 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTradeChat } from '../hooks/useTradeChat';
-import type { TradeStatus } from '../types/trade';
-import { formatMessageTime, getTradeHeading, getTradeStatusLabel } from '../utils/trade';
+import { TRADE_STATUS_CHIP, formatMessageTime, getTradeHeading, getTradeStatusLabel } from '../utils/trade';
 import { TradeDetailsPanel } from './TradeDetailsPanel';
-
-const STATUS_CHIP: Record<TradeStatus, string> = {
-  Requested: 'bg-[#fff3cd] text-[#8a6d00]',
-  Accepted: 'bg-[#d9f2e0] text-[#1f6b3a]',
-  Exchanged: 'bg-[#e4e0f7] text-[#4b3a9a]',
-  ReturnInProgress: 'bg-[#e4e0f7] text-[#4b3a9a]',
-  Complete: 'bg-[#e0e0e0] text-[#444]',
-  Declined: 'bg-[#fde2e0] text-[#b42318]',
-  Cancelled: 'bg-[#fde2e0] text-[#b42318]',
-};
 
 const primarySmall =
   'cursor-pointer rounded-[6px] border-0 bg-qc-dusk px-3 py-[0.35rem] text-[0.8rem] font-semibold text-white [font-family:inherit] disabled:cursor-not-allowed disabled:opacity-60';
@@ -112,7 +101,7 @@ export const TradeChatWindow = ({ tradeId, minimized, className = '' }: TradeCha
               className="flex w-full cursor-pointer items-center justify-between border-0 bg-transparent p-0 text-[0.85rem] font-semibold text-[#444] [font-family:inherit]"
             >
               <span className="flex items-center gap-2">
-                <span className={`rounded-full px-2 py-[0.1rem] text-[0.7rem] font-bold uppercase ${STATUS_CHIP[trade.status]}`}>
+                <span className={`rounded-full px-2 py-[0.1rem] text-[0.7rem] font-bold uppercase ${TRADE_STATUS_CHIP[trade.status]}`}>
                   {getTradeStatusLabel(trade.status)}
                 </span>
                 Trade details

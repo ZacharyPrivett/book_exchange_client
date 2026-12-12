@@ -33,6 +33,8 @@ export interface TradeItem {
   side: TradeItemSide;
   createdOnTheFly: boolean;
   listingStatus: TradeListingStatus;
+  bookCatalogId: number;
+  coverImageUrl: string | null;
 }
 
 // Matches BookExchange.Api.Trades.Dtos.TradeDetailsDto

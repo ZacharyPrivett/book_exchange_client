@@ -17,7 +17,7 @@ export const Home = () => {
 
   const handleSignUp = () => {
     if (isAuthenticated) {
-      navigate('/books');
+      navigate('/listings');
     } else {
       navigate('/signup');
     }

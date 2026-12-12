@@ -616,7 +616,7 @@ export const AddBook = () => {
             </p>
             {completed.notOwned && (
               <p className="mb-6 rounded-[8px] border-0 border-l-4 border-solid border-[#c33] bg-[#fdecea] p-3 text-[0.9rem] text-[#666]">
-                This book is in your library as a copy you don't own, so it wasn't listed. Check "I own a copy" on the book's page to list it.
+                This book is in your library as a copy you don't own, so it wasn't listed. Mark your copy as Owned on the book's page to list it.
               </p>
             )}
             {completed.listError && (

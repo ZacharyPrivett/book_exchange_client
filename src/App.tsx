@@ -13,16 +13,23 @@ import { Profile } from './pages/Profile';
 import { UserProfile } from './pages/UserProfile';
 import { UserSearch } from './pages/UserSearch';
 import { Friends } from './pages/Friends';
-import { Messages } from './pages/Messages';
+import { Trades } from './pages/Trades';
 import OAuthCallback from './components/OAuthCallback';
+import { ChatDockProvider } from './contexts/ChatDockProvider';
+import { FriendRequestProvider } from './contexts/FriendRequestProvider';
+import { MessageChatProvider } from './contexts/MessageChatProvider';
 import { TradeChatProvider } from './contexts/TradeChatProvider';
-import { TradeChatDock } from './components/TradeChatDock';
+import { ChatDock } from './components/ChatDock';
+import { FriendRequestToast } from './components/FriendRequestToast';
 
 
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <FriendRequestProvider>
+        <ChatDockProvider>
+        <MessageChatProvider>
         <TradeChatProvider>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -38,7 +45,7 @@ function App() {
             }
           />
           <Route
-            path="/books"
+            path="/listings"
             element={
               <ProtectedRoute>
                 <BrowseBooks />
@@ -102,24 +109,20 @@ function App() {
             }
           />
           <Route
-            path="/messages"
+            path="/trades"
             element={
               <ProtectedRoute>
-                <Messages />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/messages/:userId"
-            element={
-              <ProtectedRoute>
-                <Messages />
+                <Trades />
               </ProtectedRoute>
             }
           />
         </Routes>
-        <TradeChatDock />
+        <ChatDock />
+        <FriendRequestToast />
         </TradeChatProvider>
+        </MessageChatProvider>
+        </ChatDockProvider>
+        </FriendRequestProvider>
       </AuthProvider>
     </BrowserRouter>
   );

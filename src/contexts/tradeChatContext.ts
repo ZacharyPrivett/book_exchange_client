@@ -1,17 +1,11 @@
 import { createContext } from 'react';
 import type { GivenCopyAnswer, Trade, TradeMessage } from '../types/trade';
 
-export interface ChatWindowState {
-  tradeId: number;
-  minimized: boolean;
-}
-
 export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
 export interface TradeChatContextValue {
   /** The caller's trades, most recently active first. */
   trades: Trade[];
-  windows: ChatWindowState[];
   messages: Record<number, TradeMessage[]>;
   unread: Record<number, number>;
   totalUnread: number;

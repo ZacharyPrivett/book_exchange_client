@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import type { AxiosError } from 'axios';
 import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
+import { useMessageChat } from '../hooks/useMessageChat';
+import { backState } from '../utils/navigation';
 import { friendService } from '../services/friendService';
 import { profileService } from '../services/profileService';
 import type { PublicUserProfile } from '../types/profile';
@@ -23,6 +25,8 @@ const SectionPanel = ({ title, hidden, children }: { title: string; hidden: bool
 
 export const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
+  const { openConversation } = useMessageChat();
+  const profileState = backState(`/users/${userId}`, 'Back to profile');
   const [previewAsOthers, setPreviewAsOthers] = useState(false);
   // Bumped after a friend or follow action to refetch. The old profile stays visible until the new one arrives.
   const [refreshKey, setRefreshKey] = useState(0);
@@ -111,9 +115,9 @@ export const UserProfile = () => {
                 {!profile.isSelf && (
                   <div className="flex flex-col items-end gap-2 max-md:items-center">
                     {profile.relationship.canMessage && (
-                      <Link to={`/messages/${profile.userId}`} className={btnPrimary}>
+                      <button type="button" className={btnPrimary} onClick={() => openConversation(profile.userId)}>
                         Message
-                      </Link>
+                      </button>
                     )}
                     {profile.relationship.friendStatus === 'Friends' && (
                       <p className="m-0 font-semibold text-qc-navy">Friends</p>
@@ -203,7 +207,7 @@ export const UserProfile = () => {
                 <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 max-md:grid-cols-1">
                   {profile.library.map((item) => (
                     <li key={item.bookCatalogId}>
-                      <Link to={`/book/${item.bookCatalogId}`} className={itemLink}>{item.title}</Link>
+                      <Link to={`/book/${item.bookCatalogId}`} state={profileState} className={itemLink}>{item.title}</Link>
                       <p className={bookMeta}>
                         {item.authors.join(', ')} · {item.status}
                       </p>
@@ -219,7 +223,7 @@ export const UserProfile = () => {
                 <ul className="m-0 list-none p-0">
                   {profile.listings.map((listing) => (
                     <li key={listing.id} className="mb-3">
-                      <Link to={`/books/${listing.id}`} className={itemLink}>{listing.title}</Link>
+                      <Link to={`/books/${listing.id}`} state={profileState} className={itemLink}>{listing.title}</Link>
                       <p className={bookMeta}>Condition: {listing.conditionName}</p>
                     </li>
                   ))}
@@ -248,7 +252,7 @@ export const UserProfile = () => {
                 <ul className="m-0 list-none p-0">
                   {profile.reviews.map((review) => (
                     <li key={review.id} className="mb-4">
-                      <Link to={`/book/${review.bookCatalogId}`} className={itemLink}>{review.title}</Link>
+                      <Link to={`/book/${review.bookCatalogId}`} state={profileState} className={itemLink}>{review.title}</Link>
                       <p className={bookMeta}>Rating: {review.rating}/5</p>
                       {review.reviewText && <p className="mt-1 text-[#444]">{review.reviewText}</p>}
                     </li>

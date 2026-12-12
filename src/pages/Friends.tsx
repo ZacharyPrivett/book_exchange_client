@@ -4,19 +4,24 @@ import type { AxiosError } from 'axios';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
+import { useFriendRequests } from '../hooks/useFriendRequests';
 import { friendService } from '../services/friendService';
-import type { FriendRequest, FriendRequests, UserSearchResult } from '../types/profile';
+import type { FriendActivity, FriendRequest, FriendRequests, UserSearchResult } from '../types/profile';
+import { describeFriendActivity } from '../utils/activity';
+import { parseUtc } from '../utils/trade';
 import { bookEmpty, bookError, bookMeta, btnPrimary, btnSecondary } from '../styles/bookClasses';
 
 const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
 const personLink = 'font-semibold text-qc-navy no-underline hover:underline';
 
-type Tab = 'friends' | 'requests' | 'followers' | 'following';
+type Tab = 'friends' | 'requests' | 'activity' | 'followers' | 'following';
 type Person = UserSearchResult | FriendRequest;
 
 interface FriendsData {
   friends: UserSearchResult[];
   requests: FriendRequests;
+  /** Null when the activity feed failed to load. */
+  activity: FriendActivity[] | null;
   followers: UserSearchResult[];
   following: UserSearchResult[];
 }
@@ -24,11 +29,13 @@ interface FriendsData {
 const tabs: { id: Tab; label: string }[] = [
   { id: 'friends', label: 'Friends' },
   { id: 'requests', label: 'Requests' },
+  { id: 'activity', label: 'Activity' },
   { id: 'followers', label: 'Followers' },
   { id: 'following', label: 'Following' },
 ];
 
 export const Friends = () => {
+  const { refresh: refreshFriendRequests } = useFriendRequests();
   const [tab, setTab] = useState<Tab>('friends');
   const [data, setData] = useState<FriendsData | null>(null);
   const [loadError, setLoadError] = useState('');
@@ -42,12 +49,13 @@ export const Friends = () => {
     Promise.all([
       friendService.getFriends(),
       friendService.getFriendRequests(),
+      friendService.getFriendActivity().catch(() => null),
       friendService.getFollowers(),
       friendService.getFollowing(),
     ])
-      .then(([friends, requests, followers, following]) => {
+      .then(([friends, requests, activity, followers, following]) => {
         if (!cancelled) {
-          setData({ friends, requests, followers, following });
+          setData({ friends, requests, activity, followers, following });
           setLoadError('');
         }
       })
@@ -65,6 +73,7 @@ export const Friends = () => {
     try {
       await action();
       setRefreshKey((key) => key + 1);
+      void refreshFriendRequests();
     } catch (err) {
       setActionError((err as AxiosError<{ message?: string }>).response?.data?.message ?? failure);
     } finally {
@@ -141,6 +150,32 @@ export const Friends = () => {
               </button>
             ))}
           </>
+        );
+      case 'activity':
+        if (current.activity === null) {
+          return <p className={bookError}>Could not load friend activity. Please try again later.</p>;
+        }
+        if (current.activity.length === 0) {
+          return <p className={bookEmpty}>No recent activity from your friends yet.</p>;
+        }
+        return (
+          <ul className="m-0 max-h-[32rem] list-none overflow-y-auto p-0 pr-2">
+            {current.activity.map((activity, index) => (
+              <li
+                key={`${activity.type}-${activity.userId}-${activity.bookCatalogId}-${index}`}
+                className="border-0 border-b border-solid border-[#eee] py-3 first:pt-0 last:border-b-0"
+              >
+                <p className="m-0 mb-1 text-[0.95rem] text-[#333]">
+                  <Link to={`/users/${activity.userId}`} className={personLink}>
+                    {activity.displayName}
+                  </Link>{' '}
+                  {describeFriendActivity(activity)}
+                </p>
+                {activity.detail && <p className="m-0 mb-1 text-[0.85rem] text-[#666]">{activity.detail}</p>}
+                <p className="m-0 text-[0.8rem] text-[#999]">{parseUtc(activity.occurredAt).toLocaleString()}</p>
+              </li>
+            ))}
+          </ul>
         );
       case 'followers':
         return renderPeople(current.followers, 'No one follows you yet.');

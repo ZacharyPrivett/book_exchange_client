@@ -129,9 +129,11 @@ export const BookReviews = ({ catalogId, onChanged }: BookReviewsProps) => {
   return (
     <div>
       {!editing && !myReview && (
-        <button type="button" className={btnPrimary} onClick={() => startEditing()}>
-          Write a review
-        </button>
+        <div className="mb-5">
+          <button type="button" className={btnPrimary} onClick={() => startEditing()}>
+            Write a review
+          </button>
+        </div>
       )}
 
       {editing && (

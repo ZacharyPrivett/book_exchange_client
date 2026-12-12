@@ -7,11 +7,10 @@ import { API_BASE_URL } from '../services/api';
 import { tradeService } from '../services/tradeService';
 import type { GivenCopyAnswer, RawTrade, Trade, TradeMessage } from '../types/trade';
 import { getPartnerName, normalizeTrade, parseUtc } from '../utils/trade';
+import { useChatDock } from '../hooks/useChatDock';
 import { useAuth } from './AuthContext';
 import { TradeChatContext } from './tradeChatContext';
-import type { ChatWindowState, ConnectionStatus, TradeChatContextValue } from './tradeChatContext';
-
-const MAX_WINDOWS = 3;
+import type { ConnectionStatus, TradeChatContextValue } from './tradeChatContext';
 
 const mergeMessages = (
   all: Record<number, TradeMessage[]>,
@@ -39,10 +38,10 @@ const activityTime = (trade: Trade): number => parseUtc(trade.updatedAt ?? trade
 export const TradeChatProvider = ({ children }: { children: ReactNode }) => {
   const { user, isAuthenticated } = useAuth();
   const userId = isAuthenticated ? (user?.userId ?? null) : null;
+  const { windows: dockWindows, openWindow, closeWindow, toggleMinimize: toggleDockMinimize } = useChatDock();
 
   const [tradesById, setTradesById] = useState<Record<number, Trade>>({});
   const [messages, setMessages] = useState<Record<number, TradeMessage[]>>({});
-  const [windows, setWindows] = useState<ChatWindowState[]>([]);
   const [unread, setUnread] = useState<Record<number, number>>({});
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('connecting');
 
@@ -55,9 +54,10 @@ export const TradeChatProvider = ({ children }: { children: ReactNode }) => {
   const openIdsRef = useRef<number[]>([]);
 
   useEffect(() => {
-    expandedIdsRef.current = new Set(windows.filter((w) => !w.minimized).map((w) => w.tradeId));
-    openIdsRef.current = windows.map((w) => w.tradeId);
-  }, [windows]);
+    const tradeWindows = dockWindows.flatMap((w) => (w.kind === 'trade' ? [w] : []));
+    expandedIdsRef.current = new Set(tradeWindows.filter((w) => !w.minimized).map((w) => w.tradeId));
+    openIdsRef.current = tradeWindows.map((w) => w.tradeId);
+  }, [dockWindows]);
 
   useEffect(() => {
     knownTradeIdsRef.current = new Set(Object.keys(tradesById).map(Number));
@@ -167,7 +167,6 @@ export const TradeChatProvider = ({ children }: { children: ReactNode }) => {
       void connection.stop();
       setTradesById({});
       setMessages({});
-      setWindows([]);
       setUnread({});
       setConnectionStatus('connecting');
     };
@@ -175,28 +174,24 @@ export const TradeChatProvider = ({ children }: { children: ReactNode }) => {
 
   const openTrade = useCallback(
     (tradeId: number) => {
-      setWindows((prev) => {
-        if (prev.some((w) => w.tradeId === tradeId)) {
-          return prev.map((w) => (w.tradeId === tradeId ? { ...w, minimized: false } : w));
-        }
-        return [...prev, { tradeId, minimized: false }].slice(-MAX_WINDOWS);
-      });
+      openWindow({ kind: 'trade', tradeId });
       setUnread((prev) => (prev[tradeId] ? { ...prev, [tradeId]: 0 } : prev));
       if (!historyLoadedRef.current.has(tradeId)) {
         loadHistory(tradeId);
       }
     },
-    [loadHistory],
+    [loadHistory, openWindow],
   );
 
-  const closeTrade = useCallback((tradeId: number) => {
-    setWindows((prev) => prev.filter((w) => w.tradeId !== tradeId));
-  }, []);
+  const closeTrade = useCallback((tradeId: number) => closeWindow({ kind: 'trade', tradeId }), [closeWindow]);
 
-  const toggleMinimize = useCallback((tradeId: number) => {
-    setWindows((prev) => prev.map((w) => (w.tradeId === tradeId ? { ...w, minimized: !w.minimized } : w)));
-    setUnread((prev) => (prev[tradeId] ? { ...prev, [tradeId]: 0 } : prev));
-  }, []);
+  const toggleMinimize = useCallback(
+    (tradeId: number) => {
+      toggleDockMinimize({ kind: 'trade', tradeId });
+      setUnread((prev) => (prev[tradeId] ? { ...prev, [tradeId]: 0 } : prev));
+    },
+    [toggleDockMinimize],
+  );
 
   const requestTrade = useCallback(
     async (listingId: number) => {
@@ -290,7 +285,6 @@ export const TradeChatProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo<TradeChatContextValue>(
     () => ({
       trades,
-      windows,
       messages,
       unread,
       totalUnread,
@@ -312,7 +306,6 @@ export const TradeChatProvider = ({ children }: { children: ReactNode }) => {
     }),
     [
       trades,
-      windows,
       messages,
       unread,
       totalUnread,
