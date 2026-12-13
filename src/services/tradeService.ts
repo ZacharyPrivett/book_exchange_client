@@ -12,8 +12,8 @@ import api from './api';
 
 type TradeAction = 'accept' | 'decline' | 'cancel' | 'ready-to-return' | 'complete';
 
-const postAction = async (id: number, action: TradeAction): Promise<Trade> => {
-  const response = await api.post<RawTrade>(`/trades/${id}/${action}`);
+const postAction = async (id: number, action: TradeAction, body?: object): Promise<Trade> => {
+  const response = await api.post<RawTrade>(`/trades/${id}/${action}`, body);
   return normalizeTrade(response.data);
 };
 
@@ -45,7 +45,8 @@ export const tradeService = {
     return normalizeTrade(response.data);
   },
 
-  acceptTrade: (id: number) => postAction(id, 'accept'),
+  /** Accepting means agreeing to meet, so the caller confirms the safety guidelines (by version). */
+  acceptTrade: (id: number, safetyVersion: string) => postAction(id, 'accept', { safetyVersion }),
   declineTrade: (id: number) => postAction(id, 'decline'),
   cancelTrade: (id: number) => postAction(id, 'cancel'),
   markReadyToReturn: (id: number) => postAction(id, 'ready-to-return'),
@@ -55,6 +56,11 @@ export const tradeService = {
   markExchanged: async (id: number, copies: GivenCopyAnswer[]): Promise<Trade> => {
     const response = await api.post<RawTrade>(`/trades/${id}/exchanged`, { copies });
     return normalizeTrade(response.data);
+  },
+
+  /** Either participant can report a trade. The backend returns 404 to anyone else. */
+  reportTrade: async (id: number, reason: string): Promise<void> => {
+    await api.post(`/trades/${id}/report`, { reason });
   },
 
   /** Keep (list again) or remove a listing after the trade ends. */

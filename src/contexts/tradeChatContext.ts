@@ -18,7 +18,7 @@ export interface TradeChatContextValue {
   /** Creates a trade request for a listing (or reopens the pending one) and opens its window. */
   requestTrade: (listingId: number) => Promise<number>;
   sendMessage: (tradeId: number, body: string) => Promise<void>;
-  acceptTrade: (tradeId: number) => Promise<void>;
+  acceptTrade: (tradeId: number, safetyVersion: string) => Promise<void>;
   declineTrade: (tradeId: number) => Promise<void>;
   cancelTrade: (tradeId: number) => Promise<void>;
   addOfferedBooks: (tradeId: number, listingIds: number[]) => Promise<void>;

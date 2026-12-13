@@ -5,6 +5,7 @@ import {
   TRADE_STATUSES,
   type RawTrade,
   type Trade,
+  type TradeItem,
   type TradeStatus,
 } from '../types/trade';
 
@@ -111,6 +112,93 @@ export const hasConfirmed = (trade: Trade, userId: string, stage: TradeStage): b
 export const hasPartnerConfirmed = (trade: Trade, userId: string, stage: TradeStage): boolean => {
   const [requesterAt, ownerAt] = stageTimestamps(trade, stage);
   return (trade.requesterId === userId ? ownerAt : requesterAt) !== null;
+};
+
+export const TRADE_STEPS = ['Request', 'Accepted', 'Swap', 'Return', 'Done'] as const;
+
+/** The step each status is waiting on both parties to complete, or null once the trade is over. */
+export const getPendingStepIndex = (status: TradeStatus): number | null => {
+  switch (status) {
+    case 'Requested':
+      return 1;
+    case 'Accepted':
+      return 2;
+    case 'Exchanged':
+      return 3;
+    case 'ReturnInProgress':
+      return 4;
+    case 'Complete':
+      return TRADE_STEPS.length;
+    default:
+      return null;
+  }
+};
+
+export type TradeAction = 'accept' | 'exchange' | 'ready' | 'complete';
+
+export interface NextStep {
+  /** What the user should do now, or who the trade is waiting on. */
+  message: string;
+  /** The action only the user can take right now, if any. */
+  action: TradeAction | null;
+}
+
+const STAGE_BY_STATUS: Partial<Record<TradeStatus, [TradeStage, TradeAction]>> = {
+  Requested: ['Accepted', 'accept'],
+  Accepted: ['Exchanged', 'exchange'],
+  Exchanged: ['ReadyToReturn', 'ready'],
+  ReturnInProgress: ['Completed', 'complete'],
+};
+
+const YOUR_TURN: Record<TradeAction, string> = {
+  accept: 'Accept to start the trade.',
+  exchange: 'Meet up and hand over the books, then confirm.',
+  ready: "Finished reading? Confirm you're ready to return the books.",
+  complete: "Hand the books back, then confirm they're returned.",
+};
+
+const WAITING_ON: Record<TradeAction, string> = {
+  accept: 'to accept',
+  exchange: 'to confirm the exchange',
+  ready: 'to be ready to return',
+  complete: 'to confirm the books are back',
+};
+
+export const getNextStep = (trade: Trade, userId: string): NextStep => {
+  const entry = STAGE_BY_STATUS[trade.status];
+  if (entry) {
+    const [stage, action] = entry;
+    if (!hasConfirmed(trade, userId, stage)) return { message: YOUR_TURN[action], action };
+    return { message: `Waiting for ${getPartnerName(trade, userId)} ${WAITING_ON[action]}.`, action: null };
+  }
+  if (trade.status === 'Complete') return { message: 'Trade complete. Your books are back with their owners.', action: null };
+  return {
+    message: trade.closedReason ?? (trade.status === 'Declined' ? 'This trade was declined.' : 'This trade was cancelled.'),
+    action: null,
+  };
+};
+
+/** Items the user listed that still need a keep-listed-or-remove choice now the trade has ended. */
+export const getPendingDecisions = (trade: Trade, userId: string): TradeItem[] =>
+  trade.items.filter(
+    (item) =>
+      item.ownerId === userId &&
+      (trade.status === 'Complete'
+        ? item.listingStatus === 'Complete'
+        : (trade.status === 'Declined' || trade.status === 'Cancelled') &&
+          item.createdOnTheFly &&
+          item.listingStatus === 'Private'),
+  );
+
+export const needsMyAction = (trade: Trade, userId: string): boolean =>
+  getNextStep(trade, userId).action !== null || getPendingDecisions(trade, userId).length > 0;
+
+/** "Circe ⇄ Dune": the book you get, then the books you give. */
+export const getSwapSummary = (trade: Trade, userId: string): string => {
+  const get = trade.items.filter((i) => i.ownerId !== userId).map((i) => i.title);
+  const give = trade.items.filter((i) => i.ownerId === userId).map((i) => i.title);
+  const side = (titles: string[]) => (titles.length > 2 ? `${titles[0]} +${titles.length - 1}` : titles.join(', '));
+  return give.length > 0 ? `${side(get)} ⇄ ${side(give)}` : side(get);
 };
 
 // The API returns timestamps without a time zone marker, so treat them as UTC explicitly.

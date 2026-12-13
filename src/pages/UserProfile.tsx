@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { AxiosError } from 'axios';
 import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
@@ -26,6 +26,7 @@ const SectionPanel = ({ title, hidden, children }: { title: string; hidden: bool
 export const UserProfile = () => {
   const { userId } = useParams<{ userId: string }>();
   const { openConversation } = useMessageChat();
+  const navigate = useNavigate();
   const profileState = backState(`/users/${userId}`, 'Back to profile');
   const [previewAsOthers, setPreviewAsOthers] = useState(false);
   // Bumped after a friend or follow action to refetch. The old profile stays visible until the new one arrives.
@@ -190,6 +191,21 @@ export const UserProfile = () => {
                       {profile.relationship.isFollowing ? 'Unfollow' : 'Follow'}
                     </button>
                     {profile.relationship.followsYou && <p className={bookMeta}>Follows you</p>}
+                    <button
+                      type="button"
+                      className={btnSecondary}
+                      disabled={actionBusy}
+                      onClick={() => {
+                        if (!window.confirm(`Block ${profile.displayName}? They won't be able to see your profile or message you, and any pending trades between you will be cancelled.`)) return;
+                        // A blocked profile returns 404, so leave this page rather than refetching it.
+                        void runRelationshipAction(async () => {
+                          await profileService.blockUser(profile.userId);
+                          navigate('/friends', { replace: true });
+                        }, 'Could not block this user.');
+                      }}
+                    >
+                      Block
+                    </button>
                     {actionError && <p className={`${bookError} m-0`} role="alert">{actionError}</p>}
                   </div>
                 )}

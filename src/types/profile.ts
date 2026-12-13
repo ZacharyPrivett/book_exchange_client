@@ -9,6 +9,14 @@ export interface UserProfile {
   avatarUrl: string | null;
   age: string | null;
   roles: string[];
+  /** False for Google/Microsoft-only accounts, which delete by typing DELETE instead of a password. */
+  hasPassword: boolean;
+}
+
+// Matches BookExchange.Api.Users.Dtos.BlockedUserDto
+export interface BlockedUser {
+  userId: string;
+  displayName: string;
 }
 
 // Matches BookExchange.Api.Users.Entities.ProfileVisibility (serialized as its name)

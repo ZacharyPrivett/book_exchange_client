@@ -18,6 +18,8 @@ export interface User {
     email: string;
     displayName: string;
     roles: string[];
+    /** Set for Google/Microsoft accounts that still need age and name details before using the app. */
+    needsAccountSetup?: boolean;
 }
 
 export interface RegisterRequest {
@@ -28,6 +30,8 @@ export interface RegisterRequest {
   displayName: string;
   age: string;
   phoneNumber?: string;
+  /** Version of the Terms of Service the user agreed to; the backend should store it with the account. */
+  termsVersion: string;
 }
 
 export interface RegisterFormData {
@@ -49,5 +53,6 @@ export interface FormErrors {
   lastName?: string;
   displayName?: string;
   age?: string;
+  acceptTerms?: string;
   general?: string;
 }

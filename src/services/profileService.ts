@@ -1,4 +1,5 @@
 import type {
+  BlockedUser,
   PublicUserProfile,
   UpdateUserPrivacySettingsRequest,
   UpdateUserProfileRequest,
@@ -39,5 +40,23 @@ export const profileService = {
   updateMyProfile: async (data: UpdateUserProfileRequest): Promise<UserProfile> => {
     const response = await api.put<UserProfile>('/users/me', data);
     return response.data;
+  },
+
+  /** Password accounts send `password`; Google/Microsoft-only accounts send `confirmation: 'DELETE'`. */
+  deleteMyAccount: async (credentials: { password?: string; confirmation?: string }): Promise<void> => {
+    await api.delete('/users/me', { data: credentials });
+  },
+
+  getBlockedUsers: async (): Promise<BlockedUser[]> => {
+    const response = await api.get<BlockedUser[]>('/users/blocks');
+    return response.data;
+  },
+
+  blockUser: async (userId: string): Promise<void> => {
+    await api.post(`/users/blocks/${userId}`);
+  },
+
+  unblockUser: async (userId: string): Promise<void> => {
+    await api.delete(`/users/blocks/${userId}`);
   },
 };

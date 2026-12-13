@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import type { RegisterFormData, FormErrors } from '../types/auth';
 import { AuthLayout } from '../components/AuthLayout';
+import { LegalAcknowledgment } from '../components/LegalAcknowledgment';
+import { TERMS_VERSION } from '../utils/legal';
 import {
   authCard,
   authError,
@@ -32,6 +34,7 @@ export const Signup = () => {
     age: '',
     phoneNumber: '',
   });
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [loading, setLoading] = useState(false);
@@ -91,6 +94,10 @@ export const Signup = () => {
       newErrors.age = 'You must be at least 18 years old';
     }
 
+    if (!acceptedTerms) {
+      newErrors.acceptTerms = 'You must agree to the Terms of Service to create an account';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -123,6 +130,7 @@ export const Signup = () => {
         displayName: formData.displayName,
         age: formData.age,
         phoneNumber: formData.phoneNumber || undefined,
+        termsVersion: TERMS_VERSION,
       });
 
       setSuccessMessage('Account created successfully! Redirecting to dashboard...');
@@ -268,6 +276,24 @@ export const Signup = () => {
               autoComplete="new-password"
             />
             {errors.confirmPassword && <span className={authFieldError}>{errors.confirmPassword}</span>}
+          </div>
+
+          <div className={authField}>
+            <LegalAcknowledgment
+              id="acceptTerms"
+              checked={acceptedTerms}
+              disabled={loading}
+              onChange={(checked) => {
+                setAcceptedTerms(checked);
+                setErrors((prev) => ({ ...prev, acceptTerms: undefined }));
+              }}
+            >
+              I am 18 or older and agree to the{' '}
+              <Link to="/terms" target="_blank" rel="noreferrer">Terms of Service</Link>, including the assumption of
+              risk and limitation of liability, and have read the{' '}
+              <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.
+            </LegalAcknowledgment>
+            {errors.acceptTerms && <span className={authFieldError}>{errors.acceptTerms}</span>}
           </div>
 
           <button type="submit" className={authSubmit} disabled={loading}>

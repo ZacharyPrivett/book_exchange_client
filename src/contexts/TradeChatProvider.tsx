@@ -232,7 +232,8 @@ export const TradeChatProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const acceptTrade = useCallback(
-    async (tradeId: number) => ingestTrade(await tradeService.acceptTrade(tradeId)),
+    async (tradeId: number, safetyVersion: string) =>
+      ingestTrade(await tradeService.acceptTrade(tradeId, safetyVersion)),
     [ingestTrade],
   );
   const declineTrade = useCallback(

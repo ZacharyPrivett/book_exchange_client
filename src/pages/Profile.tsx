@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import type { AxiosError } from 'axios';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { useAuth } from '../contexts/AuthContext';
 import { profileService } from '../services/profileService';
-import type { MessagePermission, ProfileVisibility, UserPrivacySettings, UserProfile } from '../types/profile';
+import type { BlockedUser, MessagePermission, ProfileVisibility, UserPrivacySettings, UserProfile } from '../types/profile';
 import { bookError, bookField, bookFieldControl, bookForm, bookFormActions, btnPrimary, btnSecondary } from '../styles/bookClasses';
 
 const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
@@ -54,7 +55,8 @@ const toForm = (profile: UserProfile): ProfileForm => ({
 });
 
 export const Profile = () => {
-  const { updateUser } = useAuth();
+  const { updateUser, logout } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [loading, setLoading] = useState(true);
@@ -68,6 +70,33 @@ export const Profile = () => {
   const [privacySaving, setPrivacySaving] = useState(false);
   const [privacyError, setPrivacyError] = useState('');
   const [privacySuccess, setPrivacySuccess] = useState('');
+  const [deleteEntry, setDeleteEntry] = useState('');
+  const [deleteConfirming, setDeleteConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
+  const [blockedError, setBlockedError] = useState('');
+  const [unblockingId, setUnblockingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    profileService
+      .getBlockedUsers()
+      .then(setBlockedUsers)
+      .catch(() => setBlockedError('Could not load your blocked users.'));
+  }, []);
+
+  const handleUnblock = async (userId: string) => {
+    setUnblockingId(userId);
+    setBlockedError('');
+    try {
+      await profileService.unblockUser(userId);
+      setBlockedUsers((current) => current.filter((user) => user.userId !== userId));
+    } catch {
+      setBlockedError('Could not unblock this user. Please try again.');
+    } finally {
+      setUnblockingId(null);
+    }
+  };
 
   useEffect(() => {
     profileService
@@ -110,6 +139,33 @@ export const Profile = () => {
       .catch(() => setLoadError('Could not load your profile. Please try again later.'))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDeleteAccount = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    // Accounts without a password (Google/Microsoft sign-in) confirm by typing DELETE, matching the backend rule.
+    const hasPassword = profile?.hasPassword ?? true;
+    if (hasPassword && !deleteEntry) {
+      setDeleteError('Enter your password to delete your account.');
+      return;
+    }
+    if (!hasPassword && deleteEntry !== 'DELETE') {
+      setDeleteError('Type DELETE in capital letters to confirm.');
+      return;
+    }
+
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await profileService.deleteMyAccount(hasPassword ? { password: deleteEntry } : { confirmation: deleteEntry });
+      logout();
+      navigate('/', { replace: true });
+    } catch (error) {
+      const message = (error as AxiosError<{ message?: string }>).response?.data?.message;
+      setDeleteError(message ?? 'Could not delete your account. Check your details and try again.');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleChange = (field: keyof ProfileForm) => (event: ChangeEvent<HTMLInputElement>) => {
     setForm((current) => (current ? { ...current, [field]: event.target.value } : current));
@@ -285,6 +341,97 @@ export const Profile = () => {
             </form>
           )}
         </section>
+
+        <section className={`${panel} mt-8`}>
+          <h2 className={sectionTitle}>Blocked users</h2>
+          <p className="mb-4 text-[#666]">People you've blocked can't see your profile or message you.</p>
+          {blockedError && <p className={bookError} role="alert">{blockedError}</p>}
+          {blockedUsers.length === 0 && !blockedError && <p className="text-[#777]">You haven't blocked anyone.</p>}
+          {blockedUsers.length > 0 && (
+            <ul className="m-0 list-none space-y-3 p-0">
+              {blockedUsers.map((user) => (
+                <li key={user.userId} className="flex items-center justify-between gap-4">
+                  <span className="text-[#333]">{user.displayName}</span>
+                  <button
+                    type="button"
+                    className={btnSecondary}
+                    disabled={unblockingId !== null}
+                    onClick={() => void handleUnblock(user.userId)}
+                  >
+                    {unblockingId === user.userId ? 'Unblocking...' : 'Unblock'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={`${panel} mt-8`}>
+          <h2 className={sectionTitle}>Delete account</h2>
+          <p className="mb-4 text-[#666]">
+            Deleting your account removes your profile, listings, library, reviews, friends, and messages. Your
+            email and password are erased, and you will be signed out. Trade records and any reports are kept for
+            safety and legal reasons. This cannot be undone.
+          </p>
+          {!deleteConfirming ? (
+            <button type="button" className={btnSecondary} onClick={() => setDeleteConfirming(true)}>
+              Delete my account
+            </button>
+          ) : (
+            <form className={bookForm} onSubmit={handleDeleteAccount} noValidate>
+              <div className={bookField}>
+                {profile?.hasPassword === false ? (
+                  <>
+                    <label htmlFor="delete-confirmation">Type DELETE to confirm *</label>
+                    <input
+                      id="delete-confirmation"
+                      autoComplete="off"
+                      className={bookFieldControl}
+                      value={deleteEntry}
+                      onChange={(event) => setDeleteEntry(event.target.value)}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <label htmlFor="delete-password">Enter your password to confirm *</label>
+                    <input
+                      id="delete-password"
+                      type="password"
+                      autoComplete="current-password"
+                      className={bookFieldControl}
+                      value={deleteEntry}
+                      onChange={(event) => setDeleteEntry(event.target.value)}
+                    />
+                  </>
+                )}
+              </div>
+              {deleteError && <p className={bookError} role="alert">{deleteError}</p>}
+              <div className={bookFormActions}>
+                <button type="submit" className={btnPrimary} disabled={deleting}>
+                  {deleting ? 'Deleting...' : 'Permanently delete account'}
+                </button>
+                <button
+                  type="button"
+                  className={btnSecondary}
+                  disabled={deleting}
+                  onClick={() => {
+                    setDeleteConfirming(false);
+                    setDeleteEntry('');
+                    setDeleteError('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+
+        <p className="mt-8 text-center text-sm text-[#666]">
+          <Link to="/privacy" className="underline">Privacy policy</Link>
+          {' · '}
+          <Link to="/terms" className="underline">Terms of service</Link>
+        </p>
       </div>
       <SkylinePhotoCredit fixed />
     </div>

@@ -30,9 +30,9 @@ const OAuthCallback = () => {
       if (accessToken && refreshToken) {
         try {
           console.log('Calling handleOAuthCallback...');
-          await handleOAuthCallback(accessToken, refreshToken);
+          const user = await handleOAuthCallback(accessToken, refreshToken);
           console.log('OAuth callback successful!');
-          navigate('/dashboard');
+          navigate(user.needsAccountSetup ? '/finish-setup' : '/dashboard', { replace: true });
         } catch (err) {
           console.error('OAuth callback failed:', err);
           setError('Failed to complete login. Please try again.');

@@ -14,6 +14,9 @@ import { UserProfile } from './pages/UserProfile';
 import { UserSearch } from './pages/UserSearch';
 import { Friends } from './pages/Friends';
 import { Trades } from './pages/Trades';
+import { FinishSetup } from './pages/FinishSetup';
+import { Terms } from './pages/Terms';
+import { Privacy } from './pages/Privacy';
 import OAuthCallback from './components/OAuthCallback';
 import { ChatDockProvider } from './contexts/ChatDockProvider';
 import { FriendRequestProvider } from './contexts/FriendRequestProvider';
@@ -36,6 +39,16 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/auth/callback" element={<OAuthCallback />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route
+            path="/finish-setup"
+            element={
+              <ProtectedRoute>
+                <FinishSetup />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/dashboard"
             element={

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import type { User, LoginRequest, AuthResponse, RegisterRequest } from '../types/auth';
 import { authService } from '../services/authService';
 import api from '../services/api';
@@ -10,7 +10,7 @@ interface AuthContextType {
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
-  handleOAuthCallback: (accessToken: string, refreshToken: string) => Promise<void>;
+  handleOAuthCallback: (accessToken: string, refreshToken: string) => Promise<User>;
   updateUser: (changes: Partial<User>) => void;
 }
 
@@ -79,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
-  const handleOAuthCallback = async (accessToken: string, refreshToken: string) => {
+  const handleOAuthCallback = async (accessToken: string, refreshToken: string): Promise<User> => {
     try {
       // Store tokens first so the shared `api` client's request interceptor
       // (and its 401 refresh-retry logic) can pick them up automatically.
@@ -94,23 +94,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: response.data.email,
         displayName: response.data.displayName,
         roles: response.data.roles,
+        // OAuth sign-ins don't collect age, so a missing age means setup is still needed.
+        needsAccountSetup: !response.data.age,
       };
       localStorage.setItem('user', JSON.stringify(userData));
       setUser(userData);
+      return userData;
     } catch (error) {
       console.error('OAuth callback error:', error);
       throw error;
     }
   };
 
-  const updateUser = (changes: Partial<User>) => {
+  // Memoized so pages can safely list it as an effect dependency.
+  const updateUser = useCallback((changes: Partial<User>) => {
     setUser((current) => {
       if (!current) return current;
       const updated = { ...current, ...changes };
       localStorage.setItem('user', JSON.stringify(updated));
       return updated;
     });
-  };
+  }, []);
 
   return (
     <AuthContext.Provider
