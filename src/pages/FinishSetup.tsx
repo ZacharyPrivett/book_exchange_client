@@ -7,9 +7,10 @@ import { LegalAcknowledgment } from '../components/LegalAcknowledgment';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
 import { useAuth } from '../contexts/AuthContext';
 import { profileService } from '../services/profileService';
+import { legalService } from '../services/legalService';
 import type { UserProfile } from '../types/profile';
 import { bookError, bookField, bookFieldControl, bookForm, bookFormActions, btnPrimary } from '../styles/bookClasses';
-import { TERMS_VERSION } from '../utils/legal';
+import { PRIVACY_VERSION, TERMS_VERSION } from '../utils/legal';
 
 const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
 const fieldGrid = 'grid grid-cols-2 gap-4 max-md:grid-cols-1';
@@ -25,7 +26,7 @@ type SetupErrors = Partial<Record<keyof SetupForm | 'acceptTerms' | 'general', s
 
 // Google and Microsoft sign-ins don't collect these details, so new OAuth accounts finish them here before using the app.
 export const FinishSetup = () => {
-  const { updateUser } = useAuth();
+  const { updateUser, markLegalAccepted } = useAuth();
   const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [form, setForm] = useState<SetupForm>({ firstName: '', lastName: '', displayName: '', age: '' });
@@ -83,6 +84,12 @@ export const FinishSetup = () => {
 
     setSaving(true);
     try {
+      await legalService.accept({
+        termsVersion: TERMS_VERSION,
+        privacyVersion: PRIVACY_VERSION,
+        source: 'FinishSetup',
+      });
+      markLegalAccepted();
       const updated = await profileService.updateMyProfile({
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
@@ -154,7 +161,7 @@ export const FinishSetup = () => {
                   I agree to the{' '}
                   <Link to="/terms" target="_blank" rel="noreferrer">Terms of Service</Link> (version {TERMS_VERSION}),
                   including the assumption of risk and limitation of liability, and have read the{' '}
-                  <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link>.
+                  <Link to="/privacy" target="_blank" rel="noreferrer">Privacy Policy</Link> (version {PRIVACY_VERSION}).
                 </LegalAcknowledgment>
                 {errors.acceptTerms && <span className={bookError}>{errors.acceptTerms}</span>}
               </div>

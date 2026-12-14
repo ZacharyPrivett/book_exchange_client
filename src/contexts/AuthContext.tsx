@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useState, useEffect } from 'react';
 import type { User, LoginRequest, AuthResponse, RegisterRequest } from '../types/auth';
 import { authService } from '../services/authService';
+import { legalService } from '../services/legalService';
 import api from '../services/api';
 
 interface AuthContextType {
@@ -12,6 +13,11 @@ interface AuthContextType {
   isAuthenticated: boolean;
   handleOAuthCallback: (accessToken: string, refreshToken: string) => Promise<User>;
   updateUser: (changes: Partial<User>) => void;
+  /** False until the signed-in user's Terms/Privacy acceptance has been checked with the server. */
+  legalLoaded: boolean;
+  /** True when the user hasn't accepted the current Terms of Service and Privacy Policy. */
+  needsLegalAcceptance: boolean;
+  markLegalAccepted: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -19,7 +25,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-
+  // Kept per user id so a different sign-in never reuses the previous user's result.
+  const [legal, setLegal] = useState<{ userId: string; needsAcceptance: boolean } | null>(null);
   useEffect(() => {
     // Restore user from localStorage on mount
     const token = localStorage.getItem('accessToken');
@@ -116,6 +123,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, []);
 
+  const userId = user?.userId;
+  useEffect(() => {
+    if (!userId) return;
+
+    let cancelled = false;
+    legalService
+      .getStatus()
+      .then((status) => {
+        if (!cancelled) setLegal({ userId, needsAcceptance: status.needsAcceptance });
+      })
+      // The server still records every acceptance, so a failed check shouldn't lock the user out.
+      .catch(() => {
+        if (!cancelled) setLegal({ userId, needsAcceptance: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  const legalLoaded = !!userId && legal?.userId === userId;
+  const needsLegalAcceptance = legalLoaded && !!legal?.needsAcceptance;
+  const markLegalAccepted = useCallback(() => {
+    if (userId) setLegal({ userId, needsAcceptance: false });
+  }, [userId]);
+
   return (
     <AuthContext.Provider
       value={{
@@ -127,6 +159,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         handleOAuthCallback,
         updateUser,
+        legalLoaded,
+        needsLegalAcceptance,
+        markLegalAccepted,
       }}
     >
       {children}

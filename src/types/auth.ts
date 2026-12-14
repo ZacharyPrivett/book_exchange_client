@@ -30,8 +30,9 @@ export interface RegisterRequest {
   displayName: string;
   age: string;
   phoneNumber?: string;
-  /** Version of the Terms of Service the user agreed to; the backend should store it with the account. */
+  /** Document versions the user agreed to; the backend rejects versions that aren't current and stores the acceptance. */
   termsVersion: string;
+  privacyVersion: string;
 }
 
 export interface RegisterFormData {

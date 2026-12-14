@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { RegisterFormData, FormErrors } from '../types/auth';
 import { AuthLayout } from '../components/AuthLayout';
 import { LegalAcknowledgment } from '../components/LegalAcknowledgment';
-import { TERMS_VERSION } from '../utils/legal';
+import { PRIVACY_VERSION, TERMS_VERSION } from '../utils/legal';
 import {
   authCard,
   authError,
@@ -131,6 +131,7 @@ export const Signup = () => {
         age: formData.age,
         phoneNumber: formData.phoneNumber || undefined,
         termsVersion: TERMS_VERSION,
+        privacyVersion: PRIVACY_VERSION,
       });
 
       setSuccessMessage('Account created successfully! Redirecting to dashboard...');

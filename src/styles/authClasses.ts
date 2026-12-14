@@ -29,7 +29,7 @@ export const authFieldRow = 'flex items-center justify-between';
 export const authLabel = 'text-[0.875rem] font-semibold text-[#444]';
 
 const authInputBase =
-  'box-border w-full rounded-[10px] border-[1.5px] border-solid bg-white p-[0.7rem_0.85rem] text-[0.95rem] [font-family:inherit] transition-[border-color_0.2s,box-shadow_0.2s] focus:shadow-[0_0_0_3px_rgba(106,51,145,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]';
+  'box-border w-full rounded-[10px] border-[1.5px] border-solid bg-white p-[0.7rem_0.85rem] text-[0.95rem] text-[#333] [font-family:inherit] transition-[border-color_0.2s,box-shadow_0.2s] focus:shadow-[0_0_0_3px_rgba(106,51,145,0.12)] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#f5f5f5]';
 
 export const authInput = `${authInputBase} border-[#e2e2e2] focus:border-qc-accent`;
 

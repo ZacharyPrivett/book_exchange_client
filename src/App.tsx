@@ -15,6 +15,7 @@ import { UserSearch } from './pages/UserSearch';
 import { Friends } from './pages/Friends';
 import { Trades } from './pages/Trades';
 import { FinishSetup } from './pages/FinishSetup';
+import { AcceptTerms } from './pages/AcceptTerms';
 import { Terms } from './pages/Terms';
 import { Privacy } from './pages/Privacy';
 import OAuthCallback from './components/OAuthCallback';
@@ -46,6 +47,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <FinishSetup />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/accept-terms"
+            element={
+              <ProtectedRoute>
+                <AcceptTerms />
               </ProtectedRoute>
             }
           />

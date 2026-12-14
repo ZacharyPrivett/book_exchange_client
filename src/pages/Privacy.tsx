@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SkylinePhotoCredit } from '../components/SkylinePhotoCredit';
-import { TERMS_VERSION } from '../utils/legal';
+import { PRIVACY_VERSION } from '../utils/legal';
 
 const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
 const sectionTitle = 'm-0 mb-2 mt-6 text-[1.2rem] text-[#333]';
@@ -16,7 +16,7 @@ export const Privacy = () => (
         </Link>
         <h1 className="m-0 mb-2 mt-4 text-[2rem] text-[#333] max-md:text-[1.5rem]">Privacy Policy</h1>
         <p className="m-0 text-[0.9rem] text-[#999]">
-          Version {TERMS_VERSION}. Draft, pending legal review before launch.
+          Version {PRIVACY_VERSION}. Draft, pending legal review before launch.
         </p>
       </section>
 
