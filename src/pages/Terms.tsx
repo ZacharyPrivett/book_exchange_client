@@ -20,7 +20,7 @@ export const Terms = () => {
     <div className="relative min-h-screen bg-qc-hero bg-cover bg-center bg-no-repeat bg-fixed max-md:bg-scroll">
       <div className="mx-auto max-w-[800px] p-8 max-md:p-4">
         <section className={`${panel} mb-8`}>
-          <Link to="/" className="text-[0.9rem] font-semibold text-qc-accent no-underline hover:underline">
+          <Link to="/finish-setup" className="text-[0.9rem] font-semibold text-qc-accent no-underline hover:underline">
             ← Back to QC Book Trader
           </Link>
           <h1 className="m-0 mb-2 mt-4 text-[2rem] text-[#333] max-md:text-[1.5rem]">Terms of Service</h1>
@@ -66,8 +66,7 @@ export const Terms = () => {
           <p className={paragraph}>
             To the fullest extent permitted by law, QC Book Trader and its operators are not liable for theft, loss,
             or damage to books or other property; personal injury; disputes between members; or misrepresentations
-            made by members. Our total liability for any claim is limited to the greater of $100 or the amount you
-            paid us in the 12 months before the claim.
+            made by members.
           </p>
           <p className={paragraph}>
             Nothing in these Terms limits liability that cannot be limited under North Carolina law, including

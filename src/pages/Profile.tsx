@@ -9,8 +9,9 @@ import { profileService } from '../services/profileService';
 import type { BlockedUser, MessagePermission, ProfileVisibility, UserPrivacySettings, UserProfile } from '../types/profile';
 import { bookError, bookField, bookFieldControl, bookForm, bookFormActions, btnPrimary, btnSecondary } from '../styles/bookClasses';
 
-const panel = 'rounded-[12px] bg-white p-8 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
-const sectionTitle = 'm-0 mb-[0.35rem] text-[1.5rem] text-[#333]';
+const panel = 'rounded-[12px] bg-white p-6 shadow-[0_4px_6px_rgba(0,0,0,0.1)] max-md:p-5';
+const sectionTitle = 'm-0 mb-1 text-[1.3rem] text-[#333]';
+const sectionHint = 'm-0 mb-4 text-[0.9rem] text-[#777]';
 const successText = 'text-[#4b8f5a]';
 const fieldGrid = 'grid grid-cols-2 gap-4 max-md:grid-cols-1';
 
@@ -28,22 +29,54 @@ type RequiredField = 'firstName' | 'lastName' | 'displayName';
 
 const visibilityOptions: { value: ProfileVisibility; label: string }[] = [
   { value: 'Everyone', label: 'Everyone' },
-  { value: 'Friends', label: 'Friends only' },
+  { value: 'Friends', label: 'Friends' },
   { value: 'OnlyMe', label: 'Only me' },
 ];
 
 const messagePermissionOptions: { value: MessagePermission; label: string }[] = [
-  { value: 'Friends', label: 'Friends only' },
   { value: 'Everyone', label: 'Everyone' },
+  { value: 'Friends', label: 'Friends' },
   { value: 'Nobody', label: 'Nobody' },
 ];
 
-const privacyFields: { key: 'libraryVisibility' | 'listingsVisibility' | 'reviewsVisibility' | 'friendsVisibility'; label: string }[] = [
-  { key: 'libraryVisibility', label: 'Library' },
-  { key: 'listingsVisibility', label: 'Listings' },
-  { key: 'reviewsVisibility', label: 'Reviews' },
-  { key: 'friendsVisibility', label: 'Friends list' },
+const privacyFields: { key: 'libraryVisibility' | 'listingsVisibility' | 'reviewsVisibility' | 'friendsVisibility'; label: string; hint: string }[] = [
+  { key: 'libraryVisibility', label: 'Library', hint: "Books you've read, are reading, or want to read" },
+  { key: 'listingsVisibility', label: 'Listings', hint: "Books you've put up for trade" },
+  { key: 'reviewsVisibility', label: 'Reviews', hint: 'Your ratings and reviews' },
+  { key: 'friendsVisibility', label: 'Friends list', hint: 'Who you are friends with' },
 ];
+
+const accountRow =
+  'flex items-center justify-between gap-4 border-0 border-t border-solid border-[#f0f0f0] py-3 first:border-t-0 first:pt-0';
+const dangerButton =
+  'inline-block cursor-pointer whitespace-nowrap rounded-[8px] border-2 border-solid border-[#f3b8b2] bg-white px-[1.1rem] py-[0.45rem] font-semibold text-[#b42318] [font-family:inherit] [font-size:inherit] enabled:hover:bg-[#fff6f5] disabled:cursor-not-allowed disabled:opacity-60';
+
+interface PillToggleProps<T extends string> {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}
+
+// Segmented control for one privacy setting.
+const PillToggle = <T extends string>({ label, value, options, onChange }: PillToggleProps<T>) => (
+  <div role="radiogroup" aria-label={label} className="inline-flex shrink-0 overflow-hidden rounded-full border-[1.5px] border-solid border-[#d8d8d8]">
+    {options.map((option, index) => (
+      <button
+        key={option.value}
+        type="button"
+        role="radio"
+        aria-checked={value === option.value}
+        onClick={() => onChange(option.value)}
+        className={`cursor-pointer border-0 px-3 py-[0.3rem] text-[0.8rem] font-bold whitespace-nowrap [font-family:inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-qc-accent ${
+          index > 0 ? 'border-l border-solid border-l-[#e5e5e5]' : ''
+        } ${value === option.value ? 'bg-qc-indigo text-white' : 'bg-white text-[#777] hover:bg-[#f5f5f5]'}`}
+      >
+        {option.label}
+      </button>
+    ))}
+  </div>
+);
 
 const toForm = (profile: UserProfile): ProfileForm => ({
   firstName: profile.firstName,
@@ -55,8 +88,9 @@ const toForm = (profile: UserProfile): ProfileForm => ({
 });
 
 export const Profile = () => {
-  const { updateUser, logout } = useAuth();
+  const { user, updateUser, logout } = useAuth();
   const navigate = useNavigate();
+  const [showBlocked, setShowBlocked] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [form, setForm] = useState<ProfileForm | null>(null);
   const [loading, setLoading] = useState(true);
@@ -66,6 +100,7 @@ export const Profile = () => {
   const [saveSuccess, setSaveSuccess] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<RequiredField, string>>>({});
   const [privacy, setPrivacy] = useState<UserPrivacySettings | null>(null);
+  const [savedPrivacy, setSavedPrivacy] = useState<UserPrivacySettings | null>(null);
   const [privacyLoadError, setPrivacyLoadError] = useState('');
   const [privacySaving, setPrivacySaving] = useState(false);
   const [privacyError, setPrivacyError] = useState('');
@@ -101,14 +136,15 @@ export const Profile = () => {
   useEffect(() => {
     profileService
       .getPrivacySettings()
-      .then(setPrivacy)
+      .then((settings) => {
+        setPrivacy(settings);
+        setSavedPrivacy(settings);
+      })
       .catch(() => setPrivacyLoadError('Could not load your privacy settings.'));
   }, []);
 
-  const handlePrivacyChange = (key: keyof UserPrivacySettings) => (event: ChangeEvent<HTMLSelectElement>) => {
-    setPrivacy((current) =>
-      current ? { ...current, [key]: event.target.value as UserPrivacySettings[keyof UserPrivacySettings] } : current,
-    );
+  const handlePrivacyChange = <K extends keyof UserPrivacySettings>(key: K, value: UserPrivacySettings[K]) => {
+    setPrivacy((current) => (current ? { ...current, [key]: value } : current));
     setPrivacySuccess('');
   };
 
@@ -120,7 +156,9 @@ export const Profile = () => {
     setPrivacyError('');
     setPrivacySuccess('');
     try {
-      setPrivacy(await profileService.updatePrivacySettings(privacy));
+      const saved = await profileService.updatePrivacySettings(privacy);
+      setPrivacy(saved);
+      setSavedPrivacy(saved);
       setPrivacySuccess('Privacy settings saved.');
     } catch {
       setPrivacyError('Could not save your privacy settings. Please try again.');
@@ -233,204 +271,283 @@ export const Profile = () => {
     );
   };
 
+  const displayName = profile?.displayName ?? user?.displayName ?? '';
+  const avatarUrl = profile?.avatarUrl;
+  const profileDirty =
+    !!profile && !!form && (Object.keys(form) as (keyof ProfileForm)[]).some((key) => form[key] !== toForm(profile)[key]);
+  const privacyDirty =
+    !!privacy && !!savedPrivacy && (Object.keys(privacy) as (keyof UserPrivacySettings)[]).some((key) => privacy[key] !== savedPrivacy[key]);
+
   return (
     <div className="relative min-h-screen bg-qc-hero bg-cover bg-center bg-no-repeat bg-fixed max-md:bg-scroll">
       <Navbar />
-      <div className="mx-auto max-w-[800px] p-8 max-md:p-4">
-        <section className={`${panel} mb-8`}>
-          <h1 className="m-0 mb-2 text-[2rem] text-[#333] max-md:text-[1.5rem]">Your Profile</h1>
-          <p className="text-[#666]">Update how you appear to other book traders.</p>
-        </section>
-
-        <section className={panel}>
-          {loading && <p className="text-[#777]">Loading your profile...</p>}
-          {!loading && loadError && <p className={bookError}>{loadError}</p>}
-
-          {!loading && !loadError && profile && form && (
-            <form className={bookForm} onSubmit={handleSubmit} noValidate>
-              <h2 className={sectionTitle}>Basic information</h2>
-
-              <div className={fieldGrid}>
-                {renderField('firstName', 'First name', { required: true })}
-                {renderField('lastName', 'Last name', { required: true })}
-              </div>
-              {renderField('displayName', 'Username (shown to other users)', { required: true })}
-
-              <div className={bookField}>
-                <label htmlFor="profile-email">Email</label>
-                <input id="profile-email" className={bookFieldControl} value={profile.email} readOnly disabled />
-              </div>
-
-              <div className={fieldGrid}>
-                {renderField('phoneNumber', 'Phone number', { type: 'tel', placeholder: 'Optional' })}
-                {renderField('age', 'Age', { placeholder: 'Optional' })}
-              </div>
-              {renderField('avatarUrl', 'Avatar image URL', { type: 'url', placeholder: 'Optional' })}
-
-              {saveError && <p className={bookError} role="alert">{saveError}</p>}
-              {saveSuccess && <p className={successText} role="status">{saveSuccess}</p>}
-
-              <div className={bookFormActions}>
-                <button type="submit" className={btnPrimary} disabled={saving}>
-                  {saving ? 'Saving...' : 'Save changes'}
-                </button>
-                <button
-                  type="button"
-                  className={btnSecondary}
-                  disabled={saving}
-                  onClick={() => {
-                    setForm(toForm(profile));
-                    setFieldErrors({});
-                    setSaveError('');
-                    setSaveSuccess('');
-                  }}
-                >
-                  Reset
-                </button>
-              </div>
-            </form>
+      <div className="mx-auto max-w-[1100px] p-8 max-md:p-4">
+        <header className="mb-6 flex items-center gap-6 text-white max-md:flex-col max-md:text-center">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt=""
+              className="size-24 shrink-0 rounded-full object-cover shadow-[0_6px_18px_rgba(0,0,0,0.35)]"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex size-24 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#c9b8f0] to-[#5b3d99] text-[2.4rem] font-extrabold shadow-[0_6px_18px_rgba(0,0,0,0.35)]"
+            >
+              {displayName.charAt(0).toUpperCase() || '?'}
+            </span>
           )}
-        </section>
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 text-[2.4rem] leading-[1.15] max-md:text-[1.8rem]">{displayName || 'Your Profile'}</h1>
+            {profile && (
+              <p className="m-0 mt-1 text-white/85 [overflow-wrap:anywhere]">
+                {profile.firstName} {profile.lastName} · {profile.email}
+              </p>
+            )}
+          </div>
+          {user?.userId && (
+            <Link
+              to={`/users/${user.userId}`}
+              className="shrink-0 rounded-[8px] border-[1.5px] border-solid border-white/60 bg-white/15 px-[1.1rem] py-[0.55rem] font-semibold text-white no-underline [transition:translate_0.2s] hover:-translate-y-[2px] hover:bg-white/25"
+            >
+              View public profile →
+            </Link>
+          )}
+        </header>
 
-        <section className={`${panel} mt-8`}>
-          <h2 className={sectionTitle}>Privacy</h2>
-          <p className="mb-6 text-[#666]">Choose who can see each section of your profile and who can message you.</p>
-          {!privacy && !privacyLoadError && <p className="text-[#777]">Loading privacy settings...</p>}
-          {privacyLoadError && <p className={bookError}>{privacyLoadError}</p>}
+        <div className="grid grid-cols-2 items-start gap-6 max-lg:grid-cols-1">
+          <section className={panel} aria-labelledby="profile-heading">
+            <h2 id="profile-heading" className={sectionTitle}>Profile</h2>
+            <p className={sectionHint}>How you appear to other book traders.</p>
+            {loading && <p className="text-[#777]">Loading your profile...</p>}
+            {!loading && loadError && <p className={bookError}>{loadError}</p>}
 
-          {privacy && (
-            <form className={bookForm} onSubmit={handlePrivacySubmit}>
-              {privacyFields.map(({ key, label }) => (
-                <div key={key} className={bookField}>
-                  <label htmlFor={`privacy-${key}`}>{label}</label>
-                  <select
-                    id={`privacy-${key}`}
-                    className={bookFieldControl}
-                    value={privacy[key]}
-                    onChange={handlePrivacyChange(key)}
-                  >
-                    {visibilityOptions.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
+            {!loading && !loadError && profile && form && (
+              <form className={`${bookForm} my-0`} onSubmit={handleSubmit} noValidate>
+                <div className={fieldGrid}>
+                  {renderField('firstName', 'First name', { required: true })}
+                  {renderField('lastName', 'Last name', { required: true })}
                 </div>
-              ))}
+                {renderField('displayName', 'Username (shown to other users)', { required: true })}
 
-              <div className={bookField}>
-                <label htmlFor="privacy-messagePermission">Who can message you</label>
-                <select
-                  id="privacy-messagePermission"
-                  className={bookFieldControl}
-                  value={privacy.messagePermission}
-                  onChange={handlePrivacyChange('messagePermission')}
-                >
-                  {messagePermissionOptions.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-              </div>
+                <div className={bookField}>
+                  <label htmlFor="profile-email">Email</label>
+                  <input id="profile-email" className={bookFieldControl} value={profile.email} readOnly disabled />
+                </div>
 
-              {privacyError && <p className={bookError} role="alert">{privacyError}</p>}
-              {privacySuccess && <p className={successText} role="status">{privacySuccess}</p>}
+                <div className={fieldGrid}>
+                  {renderField('phoneNumber', 'Phone number', { type: 'tel', placeholder: 'Optional' })}
+                  {renderField('age', 'Age', { placeholder: 'Optional' })}
+                </div>
+                {renderField('avatarUrl', 'Avatar image URL', { type: 'url', placeholder: 'Optional' })}
 
-              <div className={bookFormActions}>
-                <button type="submit" className={btnPrimary} disabled={privacySaving}>
-                  {privacySaving ? 'Saving...' : 'Save privacy settings'}
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
+                {saveError && <p className={bookError} role="alert">{saveError}</p>}
+                {saveSuccess && <p className={successText} role="status">{saveSuccess}</p>}
 
-        <section className={`${panel} mt-8`}>
-          <h2 className={sectionTitle}>Blocked users</h2>
-          <p className="mb-4 text-[#666]">People you've blocked can't see your profile or message you.</p>
-          {blockedError && <p className={bookError} role="alert">{blockedError}</p>}
-          {blockedUsers.length === 0 && !blockedError && <p className="text-[#777]">You haven't blocked anyone.</p>}
-          {blockedUsers.length > 0 && (
-            <ul className="m-0 list-none space-y-3 p-0">
-              {blockedUsers.map((user) => (
-                <li key={user.userId} className="flex items-center justify-between gap-4">
-                  <span className="text-[#333]">{user.displayName}</span>
+                {(profileDirty || saving) && (
+                  <div className={bookFormActions}>
+                    <button type="submit" className={btnPrimary} disabled={saving}>
+                      {saving ? 'Saving...' : 'Save changes'}
+                    </button>
+                    <button
+                      type="button"
+                      className={btnSecondary}
+                      disabled={saving}
+                      onClick={() => {
+                        setForm(toForm(profile));
+                        setFieldErrors({});
+                        setSaveError('');
+                        setSaveSuccess('');
+                      }}
+                    >
+                      Reset
+                    </button>
+                  </div>
+                )}
+              </form>
+            )}
+          </section>
+
+          <div className="flex min-w-0 flex-col gap-6">
+            <section className={panel} aria-labelledby="privacy-heading">
+              <h2 id="privacy-heading" className={sectionTitle}>Privacy</h2>
+              <p className={sectionHint}>Who can see each part of your profile, and who can message you.</p>
+              {!privacy && !privacyLoadError && <p className="text-[#777]">Loading privacy settings...</p>}
+              {privacyLoadError && <p className={bookError}>{privacyLoadError}</p>}
+
+              {privacy && (
+                <form onSubmit={handlePrivacySubmit}>
+                  <ul className="m-0 list-none p-0">
+                    {privacyFields.map(({ key, label, hint }) => (
+                      <li key={key} className={`${accountRow} flex-wrap`}>
+                        <span className="min-w-[8rem] flex-1">
+                          <span className="block font-semibold text-[#333]">{label}</span>
+                          <span className="block text-[0.8rem] text-[#888]">{hint}</span>
+                        </span>
+                        <PillToggle
+                          label={`Who can see your ${label.toLowerCase()}`}
+                          value={privacy[key]}
+                          options={visibilityOptions}
+                          onChange={(value) => handlePrivacyChange(key, value)}
+                        />
+                      </li>
+                    ))}
+                    <li className={`${accountRow} flex-wrap`}>
+                      <span className="font-semibold text-[#333]">Who can message you</span>
+                      <PillToggle
+                        label="Who can message you"
+                        value={privacy.messagePermission}
+                        options={messagePermissionOptions}
+                        onChange={(value) => handlePrivacyChange('messagePermission', value)}
+                      />
+                    </li>
+                  </ul>
+
+                  {privacyError && <p className={`${bookError} mt-3 mb-0`} role="alert">{privacyError}</p>}
+                  {privacySuccess && <p className={`${successText} mt-3 mb-0`} role="status">{privacySuccess}</p>}
+
+                  {(privacyDirty || privacySaving) && (
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <button type="submit" className={btnPrimary} disabled={privacySaving}>
+                        {privacySaving ? 'Saving...' : 'Save privacy settings'}
+                      </button>
+                      <button
+                        type="button"
+                        className={btnSecondary}
+                        disabled={privacySaving}
+                        onClick={() => {
+                          setPrivacy(savedPrivacy);
+                          setPrivacyError('');
+                        }}
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  )}
+                </form>
+              )}
+            </section>
+
+            <section className={panel} aria-labelledby="account-heading">
+              <h2 id="account-heading" className={`${sectionTitle} mb-4`}>Account</h2>
+
+              <div className={accountRow}>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-[#333]">Blocked users</span>
+                  <span className="block text-[0.85rem] text-[#888] [overflow-wrap:anywhere]">
+                    {blockedUsers.length === 0
+                      ? "You haven't blocked anyone."
+                      : blockedUsers.map((blocked) => blocked.displayName).join(', ')}
+                  </span>
+                </span>
+                {blockedUsers.length > 0 && (
                   <button
                     type="button"
                     className={btnSecondary}
-                    disabled={unblockingId !== null}
-                    onClick={() => void handleUnblock(user.userId)}
+                    aria-expanded={showBlocked}
+                    onClick={() => setShowBlocked((open) => !open)}
                   >
-                    {unblockingId === user.userId ? 'Unblocking...' : 'Unblock'}
+                    {showBlocked ? 'Done' : 'Manage'}
                   </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className={`${panel} mt-8`}>
-          <h2 className={sectionTitle}>Delete account</h2>
-          <p className="mb-4 text-[#666]">
-            Deleting your account removes your profile, listings, library, reviews, friends, and messages. Your
-            email and password are erased, and you will be signed out. Trade records and any reports are kept for
-            safety and legal reasons. This cannot be undone.
-          </p>
-          {!deleteConfirming ? (
-            <button type="button" className={btnSecondary} onClick={() => setDeleteConfirming(true)}>
-              Delete my account
-            </button>
-          ) : (
-            <form className={bookForm} onSubmit={handleDeleteAccount} noValidate>
-              <div className={bookField}>
-                {profile?.hasPassword === false ? (
-                  <>
-                    <label htmlFor="delete-confirmation">Type DELETE to confirm *</label>
-                    <input
-                      id="delete-confirmation"
-                      autoComplete="off"
-                      className={bookFieldControl}
-                      value={deleteEntry}
-                      onChange={(event) => setDeleteEntry(event.target.value)}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <label htmlFor="delete-password">Enter your password to confirm *</label>
-                    <input
-                      id="delete-password"
-                      type="password"
-                      autoComplete="current-password"
-                      className={bookFieldControl}
-                      value={deleteEntry}
-                      onChange={(event) => setDeleteEntry(event.target.value)}
-                    />
-                  </>
                 )}
               </div>
-              {deleteError && <p className={bookError} role="alert">{deleteError}</p>}
-              <div className={bookFormActions}>
-                <button type="submit" className={btnPrimary} disabled={deleting}>
-                  {deleting ? 'Deleting...' : 'Permanently delete account'}
-                </button>
-                <button
-                  type="button"
-                  className={btnSecondary}
-                  disabled={deleting}
-                  onClick={() => {
-                    setDeleteConfirming(false);
-                    setDeleteEntry('');
-                    setDeleteError('');
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-        </section>
+              {blockedError && <p className={`${bookError} mb-3`} role="alert">{blockedError}</p>}
+              {showBlocked && blockedUsers.length > 0 && (
+                <ul className="m-0 mb-3 list-none space-y-2 rounded-[8px] bg-[#fafafa] p-3">
+                  {blockedUsers.map((blocked) => (
+                    <li key={blocked.userId} className="flex items-center justify-between gap-4">
+                      <span className="text-[#333]">{blocked.displayName}</span>
+                      <button
+                        type="button"
+                        className={btnSecondary}
+                        disabled={unblockingId !== null}
+                        onClick={() => void handleUnblock(blocked.userId)}
+                      >
+                        {unblockingId === blocked.userId ? 'Unblocking...' : 'Unblock'}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
-        <p className="mt-8 text-center text-sm text-[#666]">
-          <Link to="/privacy" className="underline">Privacy policy</Link>
+              <div className={accountRow}>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-[#b42318]">Delete account</span>
+                  <span className="block text-[0.85rem] text-[#888]">
+                    Removes your profile, listings, library, reviews, friends, and messages. Can't be undone.
+                  </span>
+                </span>
+                {!deleteConfirming && (
+                  <button type="button" className={dangerButton} onClick={() => setDeleteConfirming(true)}>
+                    Delete…
+                  </button>
+                )}
+              </div>
+
+              {deleteConfirming && (
+                <form
+                  className="mt-1 flex flex-col gap-3 rounded-[8px] border-2 border-solid border-[#f3b8b2] bg-[#fff6f5] p-4"
+                  onSubmit={handleDeleteAccount}
+                  noValidate
+                >
+                  <p className="m-0 text-[0.85rem] text-[#666]">
+                    Your email and password are erased, and you will be signed out. Trade records and any reports are
+                    kept for safety and legal reasons.
+                  </p>
+                  <div className={bookField}>
+                    {profile?.hasPassword === false ? (
+                      <>
+                        <label htmlFor="delete-confirmation">Type DELETE to confirm *</label>
+                        <input
+                          id="delete-confirmation"
+                          autoComplete="off"
+                          className={bookFieldControl}
+                          value={deleteEntry}
+                          onChange={(event) => setDeleteEntry(event.target.value)}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <label htmlFor="delete-password">Enter your password to confirm *</label>
+                        <input
+                          id="delete-password"
+                          type="password"
+                          autoComplete="current-password"
+                          className={bookFieldControl}
+                          value={deleteEntry}
+                          onChange={(event) => setDeleteEntry(event.target.value)}
+                        />
+                      </>
+                    )}
+                  </div>
+                  {deleteError && <p className={`${bookError} m-0`} role="alert">{deleteError}</p>}
+                  <div className="flex flex-wrap gap-3">
+                    <button type="submit" className={dangerButton} disabled={deleting}>
+                      {deleting ? 'Deleting...' : 'Permanently delete account'}
+                    </button>
+                    <button
+                      type="button"
+                      className={btnSecondary}
+                      disabled={deleting}
+                      onClick={() => {
+                        setDeleteConfirming(false);
+                        setDeleteEntry('');
+                        setDeleteError('');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          </div>
+        </div>
+
+        <p className="mt-8 text-center text-sm text-white/80">
+          <Link to="/privacy" className="text-white underline">Privacy policy</Link>
           {' · '}
-          <Link to="/terms" className="underline">Terms of service</Link>
+          <Link to="/terms" className="text-white underline">Terms of service</Link>
         </p>
       </div>
       <SkylinePhotoCredit fixed />

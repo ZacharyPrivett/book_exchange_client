@@ -80,6 +80,10 @@ export interface ListingSummary {
   coverImageUrl: string | null;
   conditionName: string;
   status: string;
+  genres: string[];
+  ownerId: string;
+  ownerDisplayName: string;
+  createdAt: string;
 }
 
 // Matches BookExchange.Api.Books.Entities.ShelfStatus names. The API returns the name as a
